@@ -43,9 +43,21 @@ URGENT_TTS_MODEL: str = _RAW["tts"]["urgent"]["model"]
 URGENT_TTS_VOICE: str = _RAW["tts"]["urgent"]["voice"]
 URGENT_TTS_INSTRUCTIONS: str = _RAW["tts"]["urgent"]["instructions"]
 
-CARTESIA_TTS_MODEL: str = _RAW["tts"]["cartesia"]["model"]
-CARTESIA_TTS_VOICE: str = _RAW["tts"]["cartesia"]["voice"]
-CARTESIA_TTS_LANGUAGE: str = _RAW["tts"]["cartesia"]["language"]
+INFERENCE_TTS_PRESET: str = os.environ.get("HALA_TTS_VOICE", _RAW["tts"]["inference"]["use"])
+# The old provider name "cartesia" meant the Cartesia preset via LiveKit Inference.
+if TTS_PROVIDER == "cartesia":
+    TTS_PROVIDER, INFERENCE_TTS_PRESET = "inference", "cartesia"
+_PRESETS: dict = _RAW["tts"]["inference"]["voices"]
+if TTS_PROVIDER == "inference" and INFERENCE_TTS_PRESET not in _PRESETS:
+    raise ValueError(
+        f"Unknown TTS voice preset {INFERENCE_TTS_PRESET!r}; "
+        f"config.yaml tts.inference.voices has: {', '.join(_PRESETS)}"
+    )
+_PRESET: dict = _PRESETS.get(INFERENCE_TTS_PRESET, {})
+INFERENCE_TTS_MODEL: str | None = _PRESET.get("model")
+INFERENCE_TTS_VOICE: str | None = _PRESET.get("voice")
+INFERENCE_TTS_LANGUAGE: str | None = _PRESET.get("language")
+INFERENCE_TTS_OPTIONS: dict | None = _PRESET.get("options")
 
 TTS_RETRY_MAX_RETRY: int = _RAW["tts_retry"]["max_retry"]
 TTS_RETRY_BASE_INTERVAL_S: float = _RAW["tts_retry"]["base_interval_s"]

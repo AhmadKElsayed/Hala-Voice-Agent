@@ -26,7 +26,7 @@ from typing import Any
 import openpyxl
 
 _ROOT = Path(__file__).resolve().parent
-_DEFAULT_DATA_DIR = _ROOT.parent.parent / "PP POC Data"
+_DEFAULT_DATA_DIR = _ROOT.parent / "PP POC Data"
 _RIGHTS_PATH = _ROOT / "rights_guide.json"
 _RUNTIME_DIR = _ROOT / "data"
 

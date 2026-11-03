@@ -41,6 +41,7 @@ from livekit.agents import (
     AgentServer,
     AgentSession,
     APIConnectOptions,
+    NOT_GIVEN,
     JobContext,
     TurnHandlingOptions,
     cli,
@@ -108,11 +109,12 @@ _TTS_CONN_OPTIONS = _ExponentialAPIConnectOptions(
 
 
 def _build_tts():
-    if config.TTS_PROVIDER == "cartesia":
+    if config.TTS_PROVIDER == "inference":
         return inference.TTS(
-            model=config.CARTESIA_TTS_MODEL,
-            voice=config.CARTESIA_TTS_VOICE,
-            language=config.CARTESIA_TTS_LANGUAGE,
+            model=config.INFERENCE_TTS_MODEL,
+            voice=config.INFERENCE_TTS_VOICE or NOT_GIVEN,
+            language=config.INFERENCE_TTS_LANGUAGE or NOT_GIVEN,
+            extra_kwargs=config.INFERENCE_TTS_OPTIONS or NOT_GIVEN,
         )
     return openai.TTS(
         model=config.TTS_MODEL,

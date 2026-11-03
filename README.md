@@ -92,12 +92,12 @@ Set in `config.yaml`:
 | Role | Default |
 |---|---|
 | Conversation | OpenAI `gpt-4.1` |
-| Text-to-speech | OpenAI `gpt-4o-mini-tts`, voice `coral`, with Saudi-dialect style instructions |
+| Text-to-speech | Cartesia `sonic-3`, Arabic, through LiveKit Inference |
 | Extraction and classification check | OpenAI `gpt-4.1-mini` |
 | Speech-to-text | Speechmatics, Arabic |
 | Turn detection, noise cancellation | LiveKit turn detector, ai-coustics `QUAIL_VF_S` |
 
-If the OpenAI voice does not sound right in Saudi Arabic, set `tts.provider: cartesia` (or `HALA_TTS_PROVIDER=cartesia`) to use Cartesia `sonic-3` through LiveKit Inference instead.
+To try another voice, pick a preset under `tts.inference.voices` with `tts.inference.use` (or `HALA_TTS_VOICE=inworld`, `xai`, ...). Presets: `cartesia`, `inworld`, `inworld-flash`, `xai`, `fishaudio`, `rime`. Presets without a `voice` use the provider's default voice; set an Arabic voice ID from the provider's library for a fair comparison. `HALA_TTS_PROVIDER=openai` switches back to OpenAI `gpt-4o-mini-tts`, the only provider with a separate urgent voice for staff handoffs.
 
 ## Integrating the real backend
 
