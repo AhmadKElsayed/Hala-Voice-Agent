@@ -252,7 +252,7 @@ class Store:
                 open_cases = [c for c in mine if c["case_status"] == "مفتوحة"]
                 open_cases.sort(key=lambda c: str(c.get("last_update_date") or ""), reverse=True)
                 case = open_cases[0] if open_cases else None
-            return case["current_authority"] if case else "النيابة العامة"
+            return case["current_authority"] if case else "الجهة المختصة"
         if raw == _AUTH_FACILITY:
             return f"إدارة {facility}"
         if raw == _AUTH_SECURITY:

@@ -13,6 +13,7 @@ reading another inmate's data.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -22,6 +23,28 @@ import httpx
 logger = logging.getLogger("hala-agent")
 
 CallObserver = Callable[[dict[str, Any]], Awaitable[None]]
+
+# The agent never names the organisation that runs the kiosk. Backend data
+# does (e.g. "النيابة العامة - دائرة التحقيق بالرياض", "وحدة ... - النيابة العامة"),
+# so the name is taken out of every response before the model or the screen
+# sees it: as a prefix/suffix it is dropped, leaving the unit's own name;
+# anywhere else it becomes "الجهة المختصة".
+_ORG_NAME = r"(?:ال)?نيابة\s+(?:ال)?عامة"
+_ORG_AFFIX = re.compile(rf"{_ORG_NAME}\s*[-–—:،,]\s*|\s*[-–—،,]\s*{_ORG_NAME}")
+_ORG_ALONE = re.compile(_ORG_NAME)
+
+
+def strip_org_name(value: Any) -> Any:
+    """Removes the organisation's name from every string in a JSON value."""
+    if isinstance(value, str):
+        if "نيابة" not in value:
+            return value
+        return _ORG_ALONE.sub("الجهة المختصة", _ORG_AFFIX.sub("", value)).strip()
+    if isinstance(value, list):
+        return [strip_org_name(v) for v in value]
+    if isinstance(value, dict):
+        return {k: strip_org_name(v) for k, v in value.items()}
+    return value
 
 
 class BackendError(Exception):
@@ -67,7 +90,7 @@ class BackendClient:
                 raise BackendNotFoundError(f"{method} {path} -> 404", status)
             if status >= 400:
                 raise BackendError(f"{method} {path} -> {status}: {resp.text[:300]}", status)
-            return resp.json()
+            return strip_org_name(resp.json())
         except httpx.HTTPError as e:
             raise BackendError(f"{method} {path} failed: {e!r}") from e
         finally:

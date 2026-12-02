@@ -1,7 +1,7 @@
 [project]
 name = "hala-voice-agent"
 version = "0.1.0"
-description = "Hala — voice/text assistant for the Public Prosecution inmate-services kiosk (LiveKit Agents)"
+description = "Hala — voice/text assistant for an inmate-services kiosk (LiveKit Agents)"
 requires-python = ">=3.10, <3.15"
 
 dependencies = [

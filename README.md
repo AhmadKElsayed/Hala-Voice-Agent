@@ -1,6 +1,6 @@
 # Hala voice agent
 
-Voice and text assistant for the Public Prosecution inmate-services kiosk (`PP_AI_Assistant_Demo6`), built on LiveKit Agents. This folder holds the agent, a mock backend that serves the POC Excel data, and a test page. It does not hold the real backend or the kiosk frontend.
+Voice and text assistant for an inmate-services kiosk (`PP_AI_Assistant_Demo6`), built on LiveKit Agents. This folder holds the agent, a mock backend that serves the POC Excel data, and a test page. It does not hold the real backend or the kiosk frontend.
 
 The agent covers four services, in Saudi Arabic:
 

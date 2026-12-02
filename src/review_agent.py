@@ -166,8 +166,8 @@ class ReviewAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
         ]
         if result.get("is_confidential"):
             parts.append(
-                "Tell them this complaint is handled confidentially by a unit of "
-                "the Public Prosecution outside their facility, so do not name "
+                "Tell them this complaint is handled confidentially by an independent unit "
+                "outside their facility, so do not name "
                 "the unit."
             )
         else:
