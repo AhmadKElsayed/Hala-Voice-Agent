@@ -3,260 +3,726 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>هلا — صفحة اختبار المساعد الصوتي</title>
+<title>هلا — المساعد الصوتي</title>
+<script>
+  // Theme before first paint, so the page does not flash.
+  (function () {
+    var t = null; try { t = localStorage.getItem('hala.theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
 <style>
-/* Palette and block styles are taken from PP_AI_Assistant_Demo6 so the test
-   page reads like the kiosk. */
+/* Palette follows PP_AI_Assistant_Demo6; every colour is a variable so the
+   dark theme can swap them. */
 :root{
-  --teal:#157C79; --teal-dark:#0F5F5C; --ink:#152726; --teal-light:#E4F0EF;
-  --bg:#F3F6F5; --panel:#F0F7F6; --white:#fff; --line:#E4E8E7; --line2:#E4F0EF;
-  --muted:#5E716E; --muted2:#93A19E; --red:#C00F0C; --amber:#8F754F; --cream:#F4EDE2;
-  --shadow:0 6px 11px rgba(16,60,58,.07),0 2px 3px rgba(16,60,58,.04);
-  --shadow-sm:0 2px 2px rgba(16,60,58,.05);
+  --teal:#157C79; --teal-dark:#0F5F5C; --teal-light:#E4F0EF; --on-teal:#fff; --ink:#152726;
+  --bg:#F3F6F5; --surface:#fff; --surface-2:#F8FAFA; --panel:#F0F5F4; --line:#E3E8E7;
+  --muted:#5E716E; --muted2:#8A9996;
+  --red:#C00F0C; --red-bg:#FBECEC; --red-line:#F0C9C8;
+  --green:#127A4E; --green-bg:#E5F3EF;
+  --amber:#B07A1E; --amber-ink:#9A6A1E; --amber-bg:#FBF1E3;
+  --violet:#5B45C4;
+  --shadow:0 12px 32px rgba(16,60,58,.08),0 2px 6px rgba(16,60,58,.04);
+  --shadow-sm:0 1px 2px rgba(16,60,58,.06);
+  --ring:0 0 0 3px rgba(21,124,121,.25);
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --teal:#1C8F8A; --teal-dark:#7FD6CF; --teal-light:#173A39; --ink:#E4EDEB;
+  --bg:#0B1413; --surface:#121E1D; --surface-2:#0F1918; --panel:#172726; --line:#22322F;
+  --muted:#9AAEAB; --muted2:#6E837F;
+  --red:#FF6F69; --red-bg:#3A1C1B; --red-line:#5A2826;
+  --green:#5DD39C; --green-bg:#16332A;
+  --amber:#D6A55A; --amber-ink:#E8BC6E; --amber-bg:#352A17;
+  --violet:#B3A1FF;
+  --shadow:0 12px 32px rgba(0,0,0,.35); --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --ring:0 0 0 3px rgba(127,214,207,.3);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);
   display:flex;flex-direction:column;height:100dvh}
-button,select,input{font-family:inherit}
+button,select,input{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:none;box-shadow:var(--ring)}
+[hidden]{display:none!important}
+svg{flex:0 0 auto}
 
-.nav{flex:0 0 auto;background:var(--white);border-bottom:1px solid var(--line);padding:10px 18px;
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.brand{font-weight:700;font-size:18px;color:var(--teal-dark);margin-inline-end:auto;display:flex;align-items:baseline;gap:8px}
-.brand small{font-size:12px;font-weight:500;color:var(--muted)}
-select,.seg{height:40px;border-radius:12px;border:1px solid var(--line);background:var(--white);font-size:14px;color:var(--ink)}
-select{padding:0 12px;max-width:300px}
-.seg{display:inline-flex;overflow:hidden;padding:0}
-.seg button{border:0;background:none;padding:0 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
-.seg button.on{background:var(--teal-light);color:var(--teal-dark)}
-.btn{height:40px;border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:700;cursor:pointer;padding:0 16px}
-.btn.primary{background:var(--teal);color:#fff}
-.btn.danger{background:var(--white);color:var(--red);border-color:#f0c9c8}
+/* ---------------- header ---------------- */
+.top{flex:0 0 auto;height:68px;display:flex;align-items:center;gap:16px;padding:0 22px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;margin-inline-end:auto;min-width:0}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,var(--teal),#0B4F4C);color:#fff;display:grid;place-items:center}
+.brand b{display:block;font-size:18px;color:var(--teal-dark);line-height:1.15}
+.brand small{display:block;font-size:12px;color:var(--muted);white-space:nowrap}
+.sel{position:relative;display:flex;align-items:center}
+.sel select{appearance:none;-webkit-appearance:none;height:40px;min-width:240px;max-width:320px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);font-size:14px;padding-inline:14px 36px;cursor:pointer}
+.sel select:hover{border-color:var(--teal)}
+.sel svg{position:absolute;inset-inline-end:12px;pointer-events:none;color:var(--muted)}
+.who-chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;background:var(--panel);font-size:14px;font-weight:600}
+.who-chip .av{width:26px;height:26px;border-radius:50%;background:var(--teal-light);color:var(--teal-dark);display:grid;place-items:center;font-size:12px;font-weight:700}
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.seg button{border:0;background:none;height:32px;padding:0 12px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--teal-dark);box-shadow:var(--shadow-sm)}
+.seg.sm button{height:24px;padding:0 9px;font-size:11.5px;border-radius:7px}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--muted2)}
+.status.green{color:var(--green)} .status.green i{background:var(--green);animation:pulse 2s infinite}
+.status.amber{color:var(--amber-ink)} .status.amber i{background:var(--amber);animation:blink 1s infinite}
+.status.red{color:var(--red)} .status.red i{background:var(--red)}
+.timer{font-variant-numeric:tabular-nums;direction:ltr;color:var(--muted);font-weight:500}
+.btn{height:40px;border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:700;padding:0 18px;display:inline-flex;align-items:center;gap:8px;transition:filter .15s,background .15s}
+.btn.primary{background:var(--teal);color:var(--on-teal)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08)}
+.btn.danger{background:var(--surface);color:var(--red);border-color:var(--red-line)}
+.btn.danger:hover{background:var(--red-bg)}
+.btn.ghost{background:var(--surface);border-color:var(--line);color:var(--ink);font-weight:600}
+.btn.ghost:hover{border-color:var(--teal);color:var(--teal-dark)}
 .btn:disabled{opacity:.5;cursor:default}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:inline-grid;place-items:center}
+.icon-btn:hover{color:var(--teal-dark);border-color:var(--teal)}
+[data-theme=dark] .i-moon,[data-theme=light] .i-sun{display:none}
 
-.body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:14px 18px}
-.col{background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm);
-  display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.colhead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;
-  border-bottom:1px solid var(--line);font-size:13px;font-weight:700;color:var(--teal-dark)}
-.scroll{flex:1 1 auto;overflow-y:auto;padding:16px}
+/* ---------------- layout ---------------- */
+.layout{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;padding:20px 22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
 
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap}
-.badge .bd{width:7px;height:7px;border-radius:50%}
-.badge.red{background:#fbecec;color:var(--red)} .badge.red .bd{background:var(--red)}
-.badge.green{background:#e5f3ef;color:#127a4e} .badge.green .bd{background:#127a4e}
-.badge.amber{background:#fbf1e3;color:#9a6a1e} .badge.amber .bd{background:#9a6a1e}
-.badge.teal{background:var(--teal-light);color:var(--teal-dark)} .badge.teal .bd{background:var(--teal-dark)}
-.badge.gray{background:#eef1f0;color:var(--muted)} .badge.gray .bd{background:var(--muted2)}
+/* ---------------- voice stage ---------------- */
+.orb-wrap{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding:34px 20px 20px;border-bottom:1px solid var(--line);
+  background:radial-gradient(420px 180px at 50% 0%,color-mix(in srgb,var(--teal) 8%,transparent),transparent)}
+.orb{--lvl:0;position:relative;width:116px;height:116px;display:grid;place-items:center;margin-bottom:12px}
+.orb .ring{position:absolute;inset:0;border-radius:50%;background:var(--teal);opacity:.13;transform:scale(calc(1 + var(--lvl) * .35));transition:transform .08s linear,opacity .3s}
+.orb .ring.r2{inset:-14px;opacity:.06;transform:scale(calc(1 + var(--lvl) * .28))}
+.orb .core{position:relative;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(circle at 35% 28%,#35B3AC,var(--teal) 55%,#0B4F4C);box-shadow:0 12px 30px color-mix(in srgb,var(--teal) 35%,transparent);transition:background .3s}
+.orb[data-state=off] .core{background:var(--panel);color:var(--muted2);box-shadow:none}
+.orb[data-state=off] .ring{opacity:0}
+.orb[data-state=connecting] .core,.orb[data-state=initializing] .core{animation:breath 1.3s ease-in-out infinite}
+.orb[data-state=thinking] .core::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid transparent;border-top-color:var(--teal);border-inline-start-color:var(--teal);animation:spin .9s linear infinite}
+.orb[data-state=idle] .ring{opacity:.07}
+.orb.muted .core{background:var(--red-bg);color:var(--red);box-shadow:none}
+.orb-label{font-size:19px;font-weight:700}
+.orb-sub{font-size:13.5px;color:var(--muted);min-height:22px;text-align:center}
+.stage-chip{margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--teal-dark);background:var(--teal-light);padding:4px 11px;border-radius:999px}
+.stage-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 
-/* conversation */
-.msg{display:flex;margin:0 0 10px}
-.msg .b{max-width:82%;padding:11px 15px;font-size:15px;line-height:1.7;border:1px solid var(--line)}
-.msg.agent .b{background:var(--white);border-radius:20px 6px 20px 20px;box-shadow:var(--shadow-sm)}
-.msg.user{justify-content:flex-end}
-.msg.user .b{background:var(--teal-light);border-color:var(--line2);border-radius:6px 20px 20px 20px;color:var(--teal-dark)}
-.msg.interim .b{opacity:.6}
-.msg.sys{justify-content:center}
-.msg.sys .b{background:var(--panel);border-color:var(--line2);border-radius:999px;font-size:12px;color:var(--muted);padding:5px 14px}
-.composer{flex:0 0 auto;display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
-.composer input{flex:1;height:46px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font-size:15px;outline:none}
-.composer input:focus{border-color:var(--teal)}
-.empty{color:var(--muted2);font-size:14px;text-align:center;line-height:1.9;padding:40px 20px}
+.audio-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 18px;background:var(--amber-bg);color:var(--amber-ink);font-size:13px;font-weight:600}
+.audio-banner button{border:0;background:var(--amber-ink);color:var(--surface);border-radius:8px;padding:5px 12px;font-size:12.5px;font-weight:700}
 
-/* device panel */
-.h1{font-size:20px;font-weight:700;margin:0 0 12px;line-height:1.4}
-.sub{font-size:13.5px;color:var(--muted);margin:-6px 0 12px;line-height:1.6}
-.classify{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:12px 14px;margin-bottom:12px}
-.cl-lbl{font-size:12.5px;color:var(--muted);margin-bottom:8px}
-.cl-tags{display:flex;gap:8px;flex-wrap:wrap}
-.cl-main{background:var(--teal);color:#fff;font-size:14px;font-weight:700;padding:7px 14px;border-radius:999px}
-.cl-sub{background:var(--teal-light);color:var(--teal-dark);font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px}
-.fields{display:flex;flex-direction:column;gap:10px}
-.field{position:relative;background:var(--white);border:1px solid var(--line);border-inline-start:4px solid var(--teal);
-  border-radius:16px;padding:12px 48px 12px 14px;box-shadow:var(--shadow-sm)}
-.field.ask{border-inline-start-color:var(--amber)}
-.field.empty-f{border-inline-start-color:var(--line);box-shadow:none}
-.field .fnum{position:absolute;top:12px;inset-inline-start:12px;width:26px;height:26px;border-radius:50%;background:var(--teal-light);
-  color:var(--teal-dark);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.field .flab{font-size:12.5px;color:var(--muted)}
-.field .fval{font-size:15px;font-weight:700;line-height:1.55;margin-top:3px}
-.field.empty-f .fval{color:var(--muted2);font-weight:500}
-.fstat{display:inline-flex;font-size:12px;font-weight:600;margin-top:7px;padding:3px 10px;border-radius:999px}
-.fstat.ok{background:var(--teal-light);color:var(--teal-dark)}
-.fstat.ask{background:#fbf1e3;color:#9a6a1e}
-.refbox{border:2px dashed var(--teal-light);border-radius:18px;padding:16px;text-align:center;margin:0 0 12px}
-.refbox .rl{font-size:13px;color:var(--muted);margin-bottom:6px}
-.refbox .rn{font-size:34px;font-weight:700;color:var(--teal-dark);direction:ltr;letter-spacing:1px}
-.scard{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow-sm);margin-bottom:12px}
-.srow{display:flex;gap:8px;font-size:13.5px;line-height:1.6;padding:4px 0}
-.srow .sl{color:var(--muted);flex:0 0 auto;min-width:104px}
+.tx-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex}
+.transcript{flex:1;overflow-y:auto;padding:22px 26px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.line{display:flex;flex-direction:column;gap:4px;max-width:88%;animation:rise .25s ease-out}
+.line .lw{font-size:11.5px;font-weight:700;color:var(--muted2)}
+.line .lw time{font-weight:500;margin-inline-start:6px}
+.line.agent .lw{color:var(--teal)}
+.line.agent .tx{font-size:16.5px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.line.user{align-self:flex-end;align-items:flex-end}
+.line.user .tx{font-size:15px;line-height:1.75;background:var(--panel);padding:9px 14px;border-radius:16px;border-end-end-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.line.interim .tx{color:var(--muted)}
+.line.interim .lw::after{content:" · يسمعك…";font-weight:500}
+.sep{display:flex;align-items:center;gap:12px;font-size:11.5px;font-weight:600;color:var(--muted2);animation:fade .3s}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.t-empty{margin:auto;text-align:center;color:var(--muted2);font-size:14px;line-height:1.9}
+.kbd-hints{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12px;margin-top:8px}
+kbd{font-family:inherit;font-size:11px;background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--muted)}
+.newmsg{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);border:0;background:var(--teal);color:var(--on-teal);font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:999px;box-shadow:var(--shadow)}
+
+.suggest{flex:0 0 auto;padding:0 22px 4px}
+.suggest .sl{font-size:12px;color:var(--muted2);margin-bottom:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;padding:0 13px;color:var(--ink)}
+.chip:hover{background:var(--teal-light);border-color:transparent;color:var(--teal-dark)}
+.chip.urgent{color:var(--red);border-color:var(--red-line)}
+
+.composer{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:14px 18px 18px}
+.composer input{flex:1;min-width:0;height:50px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface-2);padding:0 16px;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+.composer input:focus{border-color:var(--teal);box-shadow:var(--ring);background:var(--surface)}
+.composer input:disabled{opacity:.6}
+.mic{--lvl:0;width:50px;height:50px;border-radius:50%;border:0;background:var(--teal-light);color:var(--teal-dark);display:grid;place-items:center;flex:0 0 auto;
+  box-shadow:0 0 0 calc(var(--lvl) * 12px) color-mix(in srgb,var(--teal) 22%,transparent);transition:background .15s}
+.mic .i-off{display:none}
+.mic.off{background:var(--red-bg);color:var(--red);box-shadow:none}
+.mic.off .i-on{display:none} .mic.off .i-off{display:block}
+.mic:disabled{opacity:.45;cursor:default;box-shadow:none}
+.send{width:50px;height:50px;padding:0;justify-content:center;border-radius:16px}
+.send svg{transform:scaleX(-1)}
+
+/* ---------------- kiosk screen ---------------- */
+.screen-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.screen-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.tabs{display:inline-flex;gap:4px;padding:3px;background:var(--panel);border-radius:12px}
+.tabs button{border:0;background:none;height:34px;padding:0 16px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
+.tabs button[aria-selected=true]{background:var(--surface);color:var(--teal-dark);box-shadow:var(--shadow-sm)}
+.tabs .cnt{font-size:11px;font-weight:700;background:var(--teal-light);color:var(--teal-dark);border-radius:999px;padding:0 7px;line-height:18px;direction:ltr}
+.pane{flex:1 1 auto;overflow-y:auto;padding:22px 24px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.pane-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--muted2);font-size:14px;line-height:1.9;padding:20px}
+.pane-empty .pe-ic{width:64px;height:64px;border-radius:20px;background:var(--panel);display:grid;place-items:center;color:var(--muted2)}
+.pane-empty b{color:var(--ink);font-size:16px}
+.fresh{animation:rise .25s ease-out}
+
+/* complaint */
+.c-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.c-kicker{font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.c-title{font-size:22px;font-weight:700;margin:0;line-height:1.4}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag.teal{background:var(--teal-light);color:var(--teal-dark)} .tag.amber{background:var(--amber-bg);color:var(--amber-ink)}
+.tag.green{background:var(--green-bg);color:var(--green)} .tag.red{background:var(--red-bg);color:var(--red)} .tag.gray{background:var(--panel);color:var(--muted)}
+.stepper{display:flex;list-style:none;margin:0 0 18px;padding:0;gap:6px}
+.stepper li{flex:1;display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600;color:var(--muted2)}
+.stepper li::before{content:"";height:4px;border-radius:999px;background:var(--line)}
+.stepper li.done{color:var(--teal-dark)} .stepper li.done::before{background:var(--teal)}
+.stepper li.now{color:var(--ink)} .stepper li.now::before{background:linear-gradient(90deg,var(--teal) 50%,var(--line) 50%);background-size:200% 100%;animation:fill 1.6s ease-in-out infinite alternate}
+.classify{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.classify .cl{font-size:12.5px;color:var(--muted);margin-inline-end:4px}
+.cl-main{background:var(--teal);color:var(--on-teal);font-size:13.5px;font-weight:700;padding:6px 14px;border-radius:999px}
+.cl-sub{background:var(--teal-light);color:var(--teal-dark);font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px}
+.cl-sub.ask{background:var(--amber-bg);color:var(--amber-ink)}
+.progress{display:flex;align-items:center;gap:12px;margin-bottom:16px;font-size:12.5px;color:var(--muted)}
+.pbar{flex:1;height:6px;border-radius:999px;background:var(--panel);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--teal);border-radius:inherit;transition:width .5s}
+.progress b{color:var(--teal-dark);font-variant-numeric:tabular-nums}
+.flist{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.frow{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.frow:last-child{border-bottom:0}
+.frow .fi{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.frow.ok .fi{background:var(--teal-light);color:var(--teal-dark)}
+.frow.ask .fi{background:var(--amber-bg);color:var(--amber-ink)}
+.frow.empty .fi{border:1.5px dashed var(--line)}
+.frow .fb{flex:1;min-width:0}
+.frow .fl{font-size:12.5px;color:var(--muted)}
+.frow .fv{font-size:15px;font-weight:600;line-height:1.65;margin-top:1px;overflow-wrap:anywhere}
+.frow.empty .fv{color:var(--muted2);font-weight:500;font-size:14px}
+.frow.ask{background:color-mix(in srgb,var(--amber-bg) 45%,var(--surface))}
+.frow.changed{animation:flash 1.8s ease-out}
+.c-note{margin-top:14px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;line-height:1.7}
+.success{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;background:var(--green-bg);margin-bottom:16px}
+.success .s-ic{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:0 0 auto}
+.success .s-l{font-size:12.5px;color:var(--muted)}
+.success .s-n{font-size:28px;font-weight:700;direction:ltr;letter-spacing:1px;color:var(--ink)}
+.success .copy{margin-inline-start:auto}
+.copy{border:1px solid var(--line);background:var(--surface);border-radius:9px;font-size:12px;font-weight:600;padding:6px 11px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.copy:hover{color:var(--teal-dark);border-color:var(--teal)}
+.kv{border:1px solid var(--line);border-radius:16px;padding:6px 16px;margin-bottom:16px}
+.srow{display:flex;gap:12px;font-size:14px;line-height:1.6;padding:9px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .sl{color:var(--muted);flex:0 0 auto;min-width:120px}
 .srow .sv{font-weight:600;unicode-bidi:plaintext}
-.lgh{font-size:13px;font-weight:700;color:var(--muted);margin:14px 2px 8px}
-.litem{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
-.litem .lbody{flex:1 1 auto;min-width:0}
-.litem .lcode{font-weight:700;font-size:13px;color:var(--teal-dark);direction:ltr;display:inline-block}
-.litem .lt{font-size:14px;font-weight:600;margin-inline-start:8px}
-.litem .ld{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
-.tl{display:flex;gap:12px}
-.tl .tlline{flex:0 0 auto;display:flex;flex-direction:column;align-items:center}
-.tl .tldot{width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.tl .tlbar{width:2px;flex:1 1 auto;background:var(--teal);min-height:14px;margin:2px 0}
-.tl:last-child .tlbar{display:none}
-.tl .tlt{font-size:14px;font-weight:700}
-.tl .tls{font-size:12.5px;color:var(--muted);margin:2px 0 10px;line-height:1.5}
-.artcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow-sm);margin-bottom:10px}
-.artcard .at{font-size:16px;font-weight:700;margin-bottom:8px}
-.artcard p{font-size:14px;line-height:1.9;margin:0 0 8px}
-.artcard li{font-size:13.5px;line-height:1.8}
-.artcard .asrc{font-size:12px;color:var(--muted2);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
-.rnote{border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.6;margin-bottom:12px}
-.rnote.red{background:#fbecec;color:#7a2320}
+.sub-h{font-size:13px;font-weight:700;color:var(--muted);margin:18px 2px 10px}
+.rnote{border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.7;margin-bottom:14px}
+.rnote.red{background:var(--red-bg);color:var(--red)}
 .rnote.gray{background:var(--panel);color:var(--muted)}
 
-/* debug log */
-.log{flex:0 0 190px;border-top:1px solid var(--line);background:#fbfcfc;overflow-y:auto;padding:8px 12px;
-  font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.75;direction:ltr;text-align:left}
-.log div{white-space:nowrap}
-.log .t{color:var(--muted2)} .log .k{color:var(--teal-dark);font-weight:700} .log .e{color:var(--red)}
-@media (max-width:900px){.body{grid-template-columns:1fr;overflow-y:auto}.col{min-height:60vh}}
+/* info screens */
+.h1{font-size:21px;font-weight:700;margin:0 0 14px;line-height:1.4}
+.sub{font-size:13.5px;color:var(--muted);margin:-8px 0 14px;line-height:1.6}
+.litem{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.litem .lb{flex:1;min-width:0}
+.litem .lc{font-weight:700;font-size:13px;color:var(--teal-dark);direction:ltr;display:inline-block}
+.litem .lt{font-size:14.5px;font-weight:600;margin-inline-start:8px}
+.litem .ld{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.tl{display:flex;gap:12px}
+.tl .tll{flex:0 0 auto;display:flex;flex-direction:column;align-items:center}
+.tl .tld{width:12px;height:12px;border-radius:50%;background:var(--teal);margin-top:6px}
+.tl .tlb{width:2px;flex:1;background:var(--line);margin:4px 0}
+.tl:last-child .tlb{display:none}
+.tl .tlt{font-size:14px;font-weight:700}
+.tl .tls{font-size:12.5px;color:var(--muted);margin:2px 0 14px;line-height:1.6}
+.art{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:10px}
+.art .at{font-size:16px;font-weight:700;margin-bottom:8px;color:var(--teal-dark)}
+.art p{font-size:14px;line-height:1.9;margin:0 0 8px}
+.art li{font-size:13.5px;line-height:1.85}
+.art .as{font-size:12px;color:var(--muted2);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+
+/* ---------------- developer drawer ---------------- */
+.scrim{position:fixed;inset:0;background:rgba(5,20,19,.3);z-index:30;animation:fade .2s}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(460px,94vw);background:var(--surface);border-right:1px solid var(--line);box-shadow:var(--shadow);
+  z-index:31;display:flex;flex-direction:column;animation:slide .22s ease-out}
+.d-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.d-head b{font-size:15px}
+.d-body{flex:1;overflow-y:auto;padding:4px 18px 18px;display:flex;flex-direction:column}
+.d-sec{padding:14px 0;border-bottom:1px solid var(--line)}
+.d-sec:last-child{border-bottom:0;flex:1;display:flex;flex-direction:column;min-height:280px}
+.d-sec h3{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.d-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin:0}
+.meta dt{color:var(--muted)} .meta dd{margin:0;font-weight:600;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.hist{display:flex;flex-direction:column;gap:4px;max-height:170px;overflow-y:auto}
+.hist button{display:flex;justify-content:space-between;gap:10px;border:0;background:none;border-radius:8px;padding:6px 8px;font-size:13px;text-align:start}
+.hist button:hover{background:var(--panel)}
+.hist time{color:var(--muted2);font-size:11.5px;direction:ltr}
+.count{font-size:11px;font-weight:600;background:var(--panel);color:var(--muted);padding:1px 7px;border-radius:999px}
+.count.err{background:var(--red-bg);color:var(--red)}
+.log{flex:1;min-height:200px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:6px 10px;
+  font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.8;direction:ltr;text-align:left}
+.lr{display:flex;gap:8px;white-space:nowrap}
+.lr .t{color:var(--muted2)} .lr .k{font-weight:700;min-width:58px} .lr .x{overflow:hidden;text-overflow:ellipsis}
+.k-backend{color:var(--teal-dark)} .k-handoff{color:var(--violet)} .k-ui{color:var(--amber-ink)} .k-session{color:var(--muted)}
+.lr.err .k,.lr.err .x{color:var(--red)}
+.muted{color:var(--muted2);font-size:12.5px}
+
+/* ---------------- toasts ---------------- */
+.toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:50;pointer-events:none}
+.toast{background:var(--ink);color:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:10px 16px;font-size:13.5px;font-weight:500;max-width:min(520px,90vw);animation:rise .2s ease-out;transition:opacity .3s}
+.toast.error{background:var(--red);color:#fff}
+.toast.out{opacity:0}
+
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}
+@keyframes slide{from{opacity:0;transform:translateX(-24px)}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 50%,transparent)}70%{box-shadow:0 0 0 6px transparent}}
+@keyframes breath{50%{transform:scale(.94);opacity:.8}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes flash{0%{background:var(--amber-bg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:1180px){.brand small{display:none}}
+@media (max-width:980px){
+  .top{height:auto;flex-wrap:wrap;padding:12px 16px;gap:10px}
+  .layout{grid-template-columns:1fr;overflow-y:auto;padding:14px}
+  .card{min-height:75vh}
+  .sel select{min-width:0}
+}
 </style>
 </head>
 <body>
-<div class="nav">
-  <div class="brand">هلا <small>صفحة اختبار المساعد — ليست واجهة الجهاز النهائية</small></div>
-  <select id="inmate" aria-label="النزيل"></select>
-  <div class="seg" role="group" aria-label="طريقة التواصل">
-    <button id="modeVoice" class="on">صوت وكتابة</button>
-    <button id="modeText">كتابة فقط</button>
-  </div>
-  <span class="badge gray" id="conn"><span class="bd"></span><span id="connTx">غير متصل</span></span>
-  <button class="btn primary" id="start">بدء الجلسة</button>
-  <button class="btn danger" id="end" disabled>إنهاء الجلسة</button>
-</div>
 
-<div class="body">
-  <div class="col">
-    <div class="colhead"><span>المحادثة</span><span class="badge gray" id="agentState"><span class="bd"></span><span id="agentStateTx">—</span></span></div>
-    <div class="scroll" id="chat"><div class="empty">اختر نزيلًا واضغط «بدء الجلسة».<br>تكلّم مع المساعد، أو اكتب رسالتك في الأسفل في أي وقت.</div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v3a3 3 0 0 0 5.1 2.1M19 10a7 7 0 0 1-1.1 3.8M5 10a7 7 0 0 0 10.9 5.8M12 17v4M8 21h8"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</defs></svg>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg width="22" height="22"><use href="#i-bars"/></svg></span>
+    <div><b>هلا</b><small>المساعد الصوتي لخدمات النزلاء · صفحة اختبار</small></div>
+  </div>
+  <label class="sel" id="inmateBox" title="النزيل">
+    <select id="inmate" aria-label="النزيل"><option>جارٍ التحميل…</option></select>
+    <svg width="14" height="14"><use href="#i-chev"/></svg>
+  </label>
+  <span class="who-chip" id="whoChip" hidden><span class="av" id="whoAv"></span><span id="whoName"></span></span>
+  <div class="seg" role="group" aria-label="طريقة التواصل">
+    <button id="modeVoice" aria-pressed="true"><svg width="15" height="15"><use href="#i-mic"/></svg>صوت</button>
+    <button id="modeText" aria-pressed="false"><svg width="15" height="15"><use href="#i-keys"/></svg>كتابة فقط</button>
+  </div>
+  <span class="status" id="conn" role="status"><i></i><span id="connTx">غير متصل</span><span class="timer" id="timer" hidden></span></span>
+  <button class="btn primary" id="start"><svg width="13" height="13"><use href="#i-play"/></svg>بدء الجلسة</button>
+  <button class="btn danger" id="end" hidden><svg width="12" height="12"><use href="#i-stop"/></svg>إنهاء الجلسة</button>
+  <button class="icon-btn" id="theme" title="الوضع الليلي" aria-label="تبديل الوضع الليلي">
+    <svg class="i-moon" width="17" height="17"><use href="#i-moon"/></svg><svg class="i-sun" width="17" height="17"><use href="#i-sun"/></svg>
+  </button>
+  <button class="icon-btn" id="devBtn" title="أدوات المطوّر (Ctrl+.)" aria-label="أدوات المطوّر"><svg width="18" height="18"><use href="#i-tools"/></svg></button>
+</header>
+
+<main class="layout">
+  <!-- voice -->
+  <section class="card" aria-label="المحادثة الصوتية">
+    <div class="orb-wrap">
+      <div class="orb" id="orb" data-state="off" aria-hidden="true">
+        <span class="ring r2"></span><span class="ring"></span>
+        <span class="core"><svg width="34" height="34"><use href="#i-bars"/></svg></span>
+      </div>
+      <div class="orb-label" id="orbLabel" role="status" aria-live="polite">غير متصل</div>
+      <div class="orb-sub" id="orbSub">اختر النزيل ثم اضغط «بدء الجلسة»</div>
+      <span class="stage-chip" id="stageChip" hidden></span>
+    </div>
+    <div class="audio-banner" id="audioBanner" hidden>
+      <span>أوقف المتصفح تشغيل الصوت تلقائيًا.</span><button id="audioUnlock">تشغيل صوت المساعد</button>
+    </div>
+    <div class="tx-wrap">
+      <div class="transcript" id="chat" aria-live="polite">
+        <div class="t-empty">ستظهر المحادثة هنا.
+          <div class="kbd-hints"><span><kbd>/</kbd> للكتابة</span><span><kbd>Ctrl</kbd>+<kbd>M</kbd> كتم الميكروفون</span><span><kbd>Ctrl</kbd>+<kbd>.</kbd> أدوات المطوّر</span></div>
+        </div>
+      </div>
+      <button class="newmsg" id="newMsg" hidden>رسائل جديدة ↓</button>
+    </div>
+    <div class="suggest" id="suggest" hidden>
+      <div class="sl">جرّب أن تقول أو تكتب:</div>
+      <div class="chips" id="suggestChips"></div>
+    </div>
     <div class="composer">
-      <input id="text" placeholder="اكتب رسالتك هنا…" disabled autocomplete="off">
-      <button class="btn primary" id="send" disabled>إرسال</button>
+      <button class="mic" id="mic" disabled aria-pressed="false" title="كتم الميكروفون (Ctrl+M)" aria-label="كتم الميكروفون">
+        <svg class="i-on" width="21" height="21"><use href="#i-mic"/></svg><svg class="i-off" width="21" height="21"><use href="#i-mic-off"/></svg>
+      </button>
+      <input id="text" placeholder="اكتب رسالتك هنا…" disabled autocomplete="off" aria-label="رسالتك">
+      <button class="btn primary send" id="send" disabled aria-label="إرسال"><svg width="19" height="19"><use href="#i-send"/></svg></button>
+    </div>
+  </section>
+
+  <!-- what the kiosk shows -->
+  <section class="card" aria-label="شاشة الجهاز">
+    <div class="screen-head">
+      <span class="screen-title"><svg width="17" height="17"><use href="#i-screen"/></svg>شاشة الجهاز</span>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabComplaint" aria-selected="true" aria-controls="paneComplaint">الشكوى <span class="cnt" id="cntComplaint" hidden></span></button>
+        <button role="tab" id="tabInfo" aria-selected="false" aria-controls="paneInfo">المعلومات</button>
+      </div>
+    </div>
+    <div class="pane" id="paneComplaint" role="tabpanel"></div>
+    <div class="pane" id="paneInfo" role="tabpanel" hidden></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="أدوات المطوّر">
+  <div class="d-head"><b>أدوات المطوّر</b><button class="icon-btn" id="devClose" aria-label="إغلاق"><svg width="16" height="16"><use href="#i-x"/></svg></button></div>
+  <div class="d-body">
+    <div class="d-sec">
+      <h3>الجلسة</h3>
+      <dl class="meta" id="sessMeta"></dl>
+    </div>
+    <div class="d-sec">
+      <h3>تصدير</h3>
+      <div class="d-row">
+        <button class="btn ghost" data-export="txt">نص المحادثة (.txt)</button>
+        <button class="btn ghost" data-export="json">الجلسة كاملة (.json)</button>
+      </div>
+    </div>
+    <div class="d-sec">
+      <h3>أمثلة سريعة</h3>
+      <div class="chips" id="devChips"></div>
+    </div>
+    <div class="d-sec">
+      <h3>الشاشات المعروضة <span class="count" id="histCount">0</span></h3>
+      <div class="hist" id="hist"><span class="muted">لا شيء بعد.</span></div>
+    </div>
+    <div class="d-sec">
+      <h3>
+        <span>سجل الأحداث <span class="count" id="logCount">0</span> <span class="count err" id="errCount" hidden></span></span>
+        <span class="d-row">
+          <span class="seg sm" role="group" id="logFilters">
+            <button data-f="all" aria-pressed="true">الكل</button><button data-f="backend" aria-pressed="false">backend</button>
+            <button data-f="handoff" aria-pressed="false">handoff</button><button data-f="ui" aria-pressed="false">ui</button>
+            <button data-f="error" aria-pressed="false">أخطاء</button>
+          </span>
+          <button class="copy" id="logClear">مسح</button>
+        </span>
+      </h3>
+      <div class="log" id="log"></div>
     </div>
   </div>
+</aside>
 
-  <div class="col">
-    <div class="colhead"><span>ما يعرضه الجهاز (بحسب أحداث المساعد)</span><span class="badge teal" id="stage"><span class="bd"></span><span id="stageTx">—</span></span></div>
-    <div class="scroll" id="device"><div class="empty">ستظهر هنا حقول الشكوى، رقمها بعد الإرسال، حالة الشكاوى والطلبات، ونتائج دليل الحقوق.</div></div>
-    <div class="log" id="log" aria-label="سجل الأحداث"></div>
-  </div>
-</div>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
 
 <script>
 const { Room, RoomEvent, Track, ParticipantKind } = LivekitClient;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { return localStorage.getItem('hala.' + k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('hala.' + k, v); } catch {} },
+};
+const hms = d => d.toLocaleTimeString('en-GB');
+const hm = d => d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
 
 const UI_TOPIC = 'hala.ui', CHAT_TOPIC = 'lk.chat', TRANSCRIPTION_TOPIC = 'lk.transcription';
 const STAGES = {concierge:'الاستقبال', complaint:'تسجيل الشكوى', review:'مراجعة الشكوى', tracking:'المتابعة', info:'الحقوق والقضية', staff:'طلب موظف'};
-const AGENT_STATES = {initializing:'يجهّز…', listening:'يستمع', thinking:'يفكّر', speaking:'يتكلّم', idle:'جاهز'};
+const PROMPTS = [
+  {text: 'ما صرفوا لي ملابس كافية من أسبوعين'},
+  {text: 'وش صار على طلب الزيارة؟'},
+  {text: 'وش حقوقي في العلاج؟'},
+  {text: 'متى جلستي الجاية؟'},
+  {text: 'أبي أكلم موظف'},
+  {text: 'فيه نزيل يهددني الحين', urgent: true},
+];
 
-let room = null, mode = 'voice';
-const segments = new Map();   // transcription segment id -> message element
+let room = null, mode = store.get('mode', 'voice') === 'text' ? 'text' : 'voice', micOn = true, agentState = 'off';
+let session = null, currentStage = null, roomName = '';
+const segments = new Map();
+let transcript = [], events = [], screenHistory = [];
+let complaint = null, prevValues = {};   // the complaint the agent is building, kept for the whole session
 
-/* ---------------- log ---------------- */
+/* ================= toasts ================= */
+function toast(text, kind = 'info') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind; t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, kind === 'error' ? 6000 : 3000);
+}
+
+/* ================= event log (developer drawer) ================= */
+const LOG_CLASS = {backend:'backend', handoff:'handoff', ui:'ui'};
+let logEntries = [], logFilter = 'all';
+const logMatches = e => logFilter === 'all' || (logFilter === 'error' ? e.err : e.cls === logFilter);
 function log(kind, text, isError) {
+  const e = {at: new Date(), kind, text: String(text), err: !!isError, cls: LOG_CLASS[kind] || 'session'};
+  logEntries.push(e); if (logEntries.length > 2000) logEntries.shift();
+  appendLogRow(e); updateLogCounts();
+}
+function appendLogRow(e) {
+  if (!logMatches(e)) return;
+  const box = $('log'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  box.querySelector('.muted')?.remove();
   const el = document.createElement('div');
-  const t = new Date().toLocaleTimeString('en-GB');
-  el.innerHTML = `<span class="t">${t}</span> <span class="${isError ? 'e' : 'k'}">${esc(kind)}</span> ${esc(text)}`;
-  $('log').appendChild(el); $('log').scrollTop = $('log').scrollHeight;
+  el.className = 'lr' + (e.err ? ' err' : ''); el.title = e.text;
+  el.innerHTML = `<span class="t">${hms(e.at)}</span><span class="k k-${e.cls}">${esc(e.kind)}</span><span class="x">${esc(e.text)}</span>`;
+  box.appendChild(el);
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+function renderLog() {
+  $('log').innerHTML = '';
+  logEntries.forEach(appendLogRow);
+  if (!$('log').children.length) $('log').innerHTML = '<div class="muted">No events.</div>';
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function updateLogCounts() {
+  $('logCount').textContent = logEntries.length;
+  const errs = logEntries.filter(e => e.err).length;
+  $('errCount').hidden = !errs; $('errCount').textContent = errs + ' خطأ';
 }
 
-/* ---------------- conversation ---------------- */
-function addMsg(who, text, id) {
-  const chat = $('chat');
-  if (chat.querySelector('.empty')) chat.innerHTML = '';
-  let el = id ? segments.get(id) : null;
-  if (!el) {
-    el = document.createElement('div');
-    el.className = 'msg ' + who;
-    el.innerHTML = '<div class="b"></div>';
-    chat.appendChild(el);
-    if (id) segments.set(id, el);
+/* ================= voice stage ================= */
+const ORB_TEXT = {
+  off: ['غير متصل', () => 'اختر النزيل ثم اضغط «بدء الجلسة»'],
+  connecting: ['جارٍ الاتصال…', () => ''],
+  initializing: ['يجهّز المساعد…', () => 'لحظات ويبدأ هلا بالترحيب'],
+  listening: ['يستمع إليك', () => mode === 'text' ? 'اكتب رسالتك في الأسفل' : micOn ? 'تكلّم بشكل طبيعي، أو اكتب رسالتك' : 'الميكروفون مكتوم — اكتب رسالتك أو شغّل الميكروفون'],
+  thinking: ['يفكّر…', () => ''],
+  speaking: ['هلا يتحدّث', () => mode === 'text' ? '' : 'يمكنك مقاطعته بالكلام في أي وقت'],
+  idle: ['جاهز', () => ''],
+};
+function updateOrb() {
+  const [label, sub] = ORB_TEXT[agentState] || [agentState, () => ''];
+  $('orb').dataset.state = agentState;
+  $('orb').classList.toggle('muted', !!room && mode === 'voice' && !micOn);
+  $('orbLabel').textContent = label;
+  $('orbSub').textContent = sub();
+  $('stageChip').hidden = !(room && currentStage);
+  $('stageChip').textContent = STAGES[currentStage] || currentStage || '';
+}
+function setAgentState(s) { agentState = s; updateOrb(); }
+
+/* transcript */
+const nearBottom = el => el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+function addLine(who, text, id, force) {
+  const box = $('chat'), stick = force || nearBottom(box);
+  box.querySelector('.t-empty')?.remove();
+  let rec = id ? segments.get(id) : null;
+  if (!rec) {
+    const entry = {who, text, at: new Date()};
+    transcript.push(entry);
+    const el = document.createElement('div');
+    if (who === 'sys') { el.className = 'sep'; el.innerHTML = '<span class="tx"></span>'; }
+    else { el.className = 'line ' + who; el.innerHTML = `<div class="lw">${who === 'agent' ? 'هلا' : 'النزيل'}<time>${hm(entry.at)}</time></div><div class="tx"></div>`; }
+    box.appendChild(el);
+    rec = {el, entry};
+    if (id) segments.set(id, rec);
+    if (who === 'user') $('suggest').hidden = true;
   }
-  el.firstChild.textContent = text;
-  chat.scrollTop = chat.scrollHeight;
-  return el;
+  rec.entry.text = text;
+  rec.el.querySelector('.tx').textContent = text;
+  if (stick) { box.scrollTop = box.scrollHeight; $('newMsg').hidden = true; } else $('newMsg').hidden = false;
+  return rec.el;
 }
 
-/* ---------------- device panel renderers ---------------- */
-const statusColor = s => ({'مغلقة':'gray','تم الرد':'green','مقبول':'green','مرفوض':'red','قيد الدراسة':'amber','قيد المعالجة':'amber','بانتظار معلومات':'amber','محالة':'teal'}[s] || 'teal');
-const badge = s => `<span class="badge ${statusColor(s)}"><span class="bd"></span>${esc(s)}</span>`;
+/* audio levels: drive the orb and the mic ring */
+let audioCtx = null, levelRaf = null;
+const meters = {mic: null, agent: null};
+function makeMeter(mst) {
+  if (!audioCtx || !mst) return null;
+  try {
+    const src = audioCtx.createMediaStreamSource(new MediaStream([mst]));
+    const an = audioCtx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .5;
+    src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    return {
+      mst,
+      level() {
+        an.getByteTimeDomainData(buf);
+        let s = 0; for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; s += x * x; }
+        return Math.min(1, Math.sqrt(s / buf.length) * 4);
+      },
+      stop() { try { src.disconnect(); } catch {} },
+    };
+  } catch (e) { log('mic', 'level meter unavailable: ' + e, true); return null; }
+}
+function syncMicMeter() {
+  const mst = room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack;
+  if (meters.mic?.mst === mst) return;
+  meters.mic?.stop(); meters.mic = mst ? makeMeter(mst) : null;
+}
+function startLevels() {
+  let mic = 0, agent = 0;
+  const frame = () => {
+    if (!room) { $('orb').style.setProperty('--lvl', 0); $('mic').style.setProperty('--lvl', 0); levelRaf = null; return; }
+    syncMicMeter();
+    const m = (meters.mic && micOn && mode === 'voice') ? meters.mic.level() : 0;
+    const a = meters.agent ? meters.agent.level() : 0;
+    mic = mic * .7 + m * .3; agent = agent * .6 + a * .4;
+    $('mic').style.setProperty('--lvl', mic.toFixed(3));
+    const orbLvl = agentState === 'speaking' ? agent * 1.4 : agentState === 'listening' ? mic : 0;
+    $('orb').style.setProperty('--lvl', Math.min(1, orbLvl).toFixed(3));
+    levelRaf = requestAnimationFrame(frame);
+  };
+  if (!levelRaf) levelRaf = requestAnimationFrame(frame);
+}
+
+/* ================= kiosk screen: tabs ================= */
+function setTab(t) {
+  $('tabComplaint').setAttribute('aria-selected', String(t === 'complaint'));
+  $('tabInfo').setAttribute('aria-selected', String(t === 'info'));
+  $('paneComplaint').hidden = t !== 'complaint';
+  $('paneInfo').hidden = t !== 'info';
+}
+function paneEmpty(icon, title, text) {
+  return `<div class="pane-empty"><span class="pe-ic"><svg width="28" height="28"><use href="#${icon}"/></svg></span><b>${title}</b><div>${text}</div></div>`;
+}
+
+/* ================= complaint ================= */
 const row = (l, v) => v ? `<div class="srow"><span class="sl">${esc(l)}</span><span class="sv">${esc(v)}</span></div>` : '';
+const HEAD_KEYS = new Set(['title', 'category', 'subcategory']);   // shown in the header, not in the list
+const STEPS = ['الوصف', 'التفاصيل', 'المراجعة', 'الإرسال'];
 
-function renderFields(fields) {
-  const cat = fields.find(f => f.key === 'category'), sub = fields.find(f => f.key === 'subcategory');
-  const tags = (cat && cat.value) ? `<div class="classify"><div class="cl-lbl">تصنيف الشكوى (حُدِّد تلقائيًا)</div>
-    <div class="cl-tags"><span class="cl-main">${esc(cat.value)}</span>${sub && sub.value ? `<span class="cl-sub">${esc(sub.value)}</span>` : ''}</div></div>` : '';
-  return tags + `<div class="fields">` + fields.map(f => `
-    <div class="field ${f.status === 'ask' ? 'ask' : ''} ${f.status === 'empty' ? 'empty-f' : ''}">
-      <span class="fnum">${f.num}</span>
-      <div class="flab">${esc(f.label)}</div>
-      <div class="fval">${f.value ? esc(f.value) : 'لم يُذكر بعد'}</div>
-      ${f.status === 'empty' ? '' : `<span class="fstat ${f.status === 'ask' ? 'ask' : 'ok'}">${f.status === 'ask' ? '؟ يحتاج تأكيد' : '✓ مؤكّد'}</span>`}
-    </div>`).join('') + `</div>`;
+function onDraft(p) {
+  if (p.stage === 'cancelled') {
+    complaint = {...(complaint || {fields: []}), stage: 'cancelled', changed: new Set()};
+    prevValues = {};
+  } else {
+    if (!complaint || complaint.stage === 'submitted' || complaint.stage === 'cancelled') { complaint = null; prevValues = {}; }
+    const fields = p.fields || [];
+    const changed = new Set();
+    if (Object.keys(prevValues).length) fields.forEach(f => { if (f.value && prevValues[f.key] !== f.value) changed.add(f.key); });
+    prevValues = Object.fromEntries(fields.map(f => [f.key, f.value]));
+    complaint = {stage: p.stage === 'review' ? 'review' : 'collecting', fields, result: null, changed};
+  }
+  addHistory('complaint', complaint.stage === 'cancelled' ? 'الشكوى: أُلغيت' : complaint.stage === 'review' ? 'الشكوى: مراجعة' : 'الشكوى: تسجيل');
+  renderComplaint(); setTab('complaint');
+}
+function onSubmitted(p) {
+  complaint = {stage: 'submitted', fields: (p.fields && p.fields.length) ? p.fields : (complaint?.fields || []), result: p, changed: new Set()};
+  prevValues = {};
+  addHistory('complaint', 'الشكوى: ' + (p.complaint_id || 'أُرسلت'));
+  renderComplaint(); setTab('complaint');
 }
 
-const RENDER = {
-  draft_updated(p) {
-    if (p.stage === 'cancelled') return `<div class="rnote gray">أُلغيت الشكوى ولم يُرسل شيء.</div>`;
-    const title = p.stage === 'review' ? 'راجِع شكواك قبل الإرسال' : 'أسجّل تفاصيل شكواك…';
-    return `<div class="h1">${title}</div>` + renderFields(p.fields);
-  },
-  complaint_submitted(p) {
-    return `<div class="h1">تم رفع شكواك</div>
-      <div class="refbox"><div class="rl">رقم الشكوى</div><div class="rn">${esc(p.complaint_id)}</div></div>
-      <div class="scard">${row('التصنيف', [p.category_name_ar, p.subcategory_name_ar].filter(Boolean).join(' — '))}
-        ${row('الجهة المعالِجة', p.is_confidential ? 'جهة مختصة (سرّي)' : p.handling_authority)}
-        ${row('مدة الرد المتوقعة', p.sla_days + ' يوم')}${row('الحالة', p.complaint_status)}
-        ${row('عاجلة', p.is_urgent ? 'نعم' : '')}${row('سرّية', p.is_confidential ? 'نعم' : '')}</div>`
-      + renderFields(p.fields || []);
-  },
+function renderComplaint() {
+  const pane = $('paneComplaint'), cnt = $('cntComplaint');
+  if (!complaint) {
+    pane.innerHTML = paneEmpty('i-doc', 'لا توجد شكوى في هذه الجلسة', 'عندما يصف النزيل مشكلته، يبني هلا الشكوى هنا خطوة بخطوة<br>وتتحدّث الحقول مباشرة أثناء المحادثة.');
+    cnt.hidden = true;
+    return;
+  }
+  const c = complaint, fields = c.fields || [];
+  const get = k => fields.find(f => f.key === k);
+  const title = get('title')?.value;
+  const cat = get('category'), sub = get('subcategory');
+  const ok = fields.filter(f => f.status !== 'ask' && f.status !== 'empty').length;
+  const stepIdx = c.stage === 'submitted' ? 4 : c.stage === 'review' ? 2 : get('summary')?.value ? 1 : 0;
+  const [statusText, statusColor] = {
+    collecting: ['قيد التسجيل', 'amber'], review: ['بانتظار موافقة النزيل', 'teal'],
+    submitted: [c.result?.complaint_status || 'أُرسلت', 'green'], cancelled: ['ملغاة', 'gray'],
+  }[c.stage];
+
+  let html = `<div class="c-head"><div><div class="c-kicker">${c.stage === 'submitted' ? 'شكوى مرفوعة' : 'شكوى جديدة'}</div>
+      <h2 class="c-title">${title ? esc(title) : 'يصف النزيل المشكلة…'}</h2></div><span class="tag ${statusColor}">${esc(statusText)}</span></div>`;
+
+  if (c.stage === 'cancelled') html += `<div class="rnote gray">أُلغيت الشكوى بطلب النزيل ولم يُرسل شيء.</div>`;
+  else html += `<ol class="stepper">${STEPS.map((s, i) => `<li class="${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}">${s}</li>`).join('')}</ol>`;
+
+  if (c.stage === 'submitted') {
+    const r = c.result || {};
+    html += `<div class="success"><span class="s-ic"><svg width="22" height="22"><use href="#i-check"/></svg></span>
+        <div><div class="s-l">رقم الشكوى</div><div class="s-n">${esc(r.complaint_id)}</div></div>
+        <button class="copy" data-copy="${esc(r.complaint_id)}"><svg width="13" height="13"><use href="#i-copy"/></svg>نسخ</button></div>
+      <div class="kv">${row('الجهة المعالِجة', r.is_confidential ? 'جهة مختصة (سرّي)' : r.handling_authority)}
+        ${row('مدة الرد المتوقعة', r.sla_days != null ? r.sla_days + ' يوم' : '')}${row('تاريخ التقديم', r.submission_date)}
+        ${r.is_urgent || r.is_confidential ? `<div class="srow"><span class="sl">تصنيف خاص</span><span class="sv">${r.is_urgent ? '<span class="tag red">عاجلة</span> ' : ''}${r.is_confidential ? '<span class="tag gray">سرّية</span>' : ''}</span></div>` : ''}</div>`;
+  }
+
+  if (cat?.value) {
+    html += `<div class="classify"><span class="cl">التصنيف</span><span class="cl-main">${esc(cat.value)}</span>
+      ${sub?.value ? `<span class="cl-sub ${sub.status === 'ask' ? 'ask' : ''}">${esc(sub.value)}${sub.status === 'ask' ? ' · بحاجة لتأكيد' : ''}</span>` : ''}</div>`;
+  }
+  if (fields.length && c.stage !== 'submitted') {
+    html += `<div class="progress"><span>اكتمال البيانات</span><span class="pbar"><i style="width:${Math.round(ok / fields.length * 100)}%"></i></span><b>${ok} من ${fields.length}</b></div>`;
+  }
+  const list = fields.filter(f => !HEAD_KEYS.has(f.key));
+  if (list.length) {
+    html += (c.stage === 'submitted' ? '<div class="sub-h">تفاصيل الشكوى</div>' : '') + `<div class="flist">` + list.map(f => {
+      const st = f.status === 'ask' ? 'ask' : f.status === 'empty' ? 'empty' : 'ok';
+      return `<div class="frow ${st} ${c.changed?.has(f.key) ? 'changed' : ''}">
+        <span class="fi">${st === 'ok' ? '<svg width="12" height="12"><use href="#i-check"/></svg>' : st === 'ask' ? '؟' : ''}</span>
+        <div class="fb"><div class="fl">${esc(f.label)}</div><div class="fv">${f.value ? esc(f.value) : 'لم يُذكر بعد'}</div></div>
+        ${st === 'ask' ? '<span class="tag amber">بحاجة لتأكيد</span>' : ''}</div>`;
+    }).join('') + `</div>`;
+  }
+  const NOTE = {
+    collecting: 'تتحدّث الحقول تلقائيًا أثناء المحادثة. يسأل هلا عن الناقص فقط.',
+    review: 'يقرأ هلا الشكوى على النزيل الآن، ولا تُرسل إلا بعد موافقته الصريحة.',
+    submitted: 'تُعرض للنزيل المعلومات المصرّح له بالاطلاع عليها فقط.',
+  }[c.stage];
+  if (NOTE) html += `<div class="c-note"><svg width="15" height="15"><use href="#${c.stage === 'submitted' ? 'i-lock' : 'i-info'}"/></svg><span>${NOTE}</span></div>`;
+
+  pane.innerHTML = `<div class="fresh">${html}</div>`;
+
+  // counter on the tab: progress while collecting/reviewing, ✓ once sent
+  if ((c.stage === 'collecting' || c.stage === 'review') && fields.length) { cnt.hidden = false; cnt.textContent = `${ok}/${fields.length}`; }
+  else if (c.stage === 'submitted') { cnt.hidden = false; cnt.textContent = '✓'; }
+  else cnt.hidden = true;
+}
+
+/* ================= information screens ================= */
+const statusColorOf = s => ({'مغلقة':'gray','تم الرد':'green','مقبول':'green','مرفوض':'red','قيد الدراسة':'amber','قيد المعالجة':'amber','بانتظار معلومات':'amber','محالة':'teal'}[s] || 'teal');
+const tag = s => `<span class="tag ${statusColorOf(s)}">${esc(s)}</span>`;
+const INFO = {
   tracking_list(p) {
-    const item = (code, title, date, st) => `<div class="litem"><div class="lbody"><div><span class="lcode">${esc(code)}</span><span class="lt">${esc(title)}</span></div>
-      <div class="ld">${esc(date)}</div></div>${badge(st)}</div>`;
+    const cs = p.complaints || [], rs = p.requests || [];
+    const item = (code, title, date, st) => `<div class="litem"><div class="lb"><div><span class="lc">${esc(code)}</span><span class="lt">${esc(title)}</span></div><div class="ld">${esc(date)}</div></div>${tag(st)}</div>`;
     return `<div class="h1">شكاواك وطلباتك</div>
-      <div class="lgh">الشكاوى (${p.complaints.length})</div>` +
-      (p.complaints.map(c => item(c.complaint_id, c.complaint_title || c.subcategory_name_ar || c.complaint_subcategory, c.complaint_summary + ' · قُدّمت في ' + c.submission_date, c.complaint_status)).join('') || '<div class="sub">لا يوجد</div>') +
-      `<div class="lgh">الطلبات (${p.requests.length})</div>` +
-      (p.requests.map(r => item(r.request_id, 'طلب ' + r.request_type, r.request_summary + ' · قُدّم في ' + r.submission_date, r.current_status)).join('') || '<div class="sub">لا يوجد</div>');
+      <div class="sub-h">الشكاوى (${cs.length})</div>` + (cs.map(c => item(c.complaint_id, c.complaint_title || c.subcategory_name_ar || c.complaint_subcategory, c.complaint_summary + ' · قُدّمت في ' + c.submission_date, c.complaint_status)).join('') || '<div class="sub">لا يوجد</div>') +
+      `<div class="sub-h">الطلبات (${rs.length})</div>` + (rs.map(r => item(r.request_id, 'طلب ' + r.request_type, r.request_summary + ' · قُدّم في ' + r.submission_date, r.current_status)).join('') || '<div class="sub">لا يوجد</div>');
   },
   tracking_detail(p) {
-    const i = p.item;
+    const i = p.item || {};
     if (p.kind === 'request') {
       return `<div class="h1">طلب ${esc(i.request_type)} <span style="direction:ltr;display:inline-block">${esc(i.request_id)}</span></div>
-        <div style="margin-bottom:12px">${badge(i.current_status)}</div>
-        <div class="scard">${row('الطلب', i.request_summary)}${row('تاريخ التقديم', i.submission_date)}${row('تاريخ القرار', i.decision_date)}${row('السبب', i.decision_reason)}</div>`;
+        <div style="margin-bottom:14px">${tag(i.current_status)}</div>
+        <div class="kv">${row('الطلب', i.request_summary)}${row('تاريخ التقديم', i.submission_date)}${row('تاريخ القرار', i.decision_date)}${row('السبب', i.decision_reason)}</div>`;
     }
     return `<div class="h1">حالة الشكوى <span style="direction:ltr;display:inline-block">${esc(i.complaint_id)}</span></div>
-      <div style="margin-bottom:12px">${badge(i.complaint_status)}</div>
-      <div class="scard">${row('الموضوع', i.complaint_summary)}${row('تاريخ التقديم', i.submission_date)}${row('آخر تحديث', i.last_update_date)}
+      <div style="margin-bottom:14px">${tag(i.complaint_status)}</div>
+      <div class="kv">${row('الموضوع', i.complaint_summary)}${row('تاريخ التقديم', i.submission_date)}${row('آخر تحديث', i.last_update_date)}
         ${row('الجهة المعالِجة', i.is_confidential === 'نعم' ? 'جهة مختصة (سرّي)' : i.handling_authority)}${row('الرد', i.response_to_prisoner)}${row('الخطوة القادمة', i.next_action)}</div>
-      <div>${(i.timeline || []).map((s, n) => `<div class="tl"><div class="tlline"><div class="tldot">${n + 1}</div><div class="tlbar"></div></div>
-        <div><div class="tlt">${esc(s.action_type)}</div><div class="tls">${esc(s.description)} · ${esc(s.action_date)}</div></div></div>`).join('')}</div>
-      <div class="rnote gray">تُعرض المعلومات المصرّح للنزيل بالاطلاع عليها فقط.</div>`;
+      ${(i.timeline || []).length ? '<div class="sub-h">مسار الشكوى</div>' : ''}
+      <div>${(i.timeline || []).map(s => `<div class="tl"><div class="tll"><span class="tld"></span><span class="tlb"></span></div>
+        <div><div class="tlt">${esc(s.action_type)}</div><div class="tls">${esc(s.description)} · ${esc(s.action_date)}</div></div></div>`).join('')}</div>`;
   },
   rights_results(p) {
-    if (!p.topics.length) return `<div class="h1">دليل الحقوق</div><div class="rnote gray">لا توجد نتيجة مطابقة لـ «${esc(p.query)}».</div>`;
-    return `<div class="h1">دليل الحقوق</div><div class="sub">البحث: ${esc(p.query)}</div>` + p.topics.map(t => `<div class="artcard"><div class="at">${esc(t.title)}</div>
-      ${t.article ? `<p>${esc(t.article.lead)}</p><ul>${t.article.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul><div class="asrc">المصدر: ${esc(t.source)}</div>`
-                  : `<p>${esc(t.summary)}</p><div class="asrc">لا يوجد نص تفصيلي معتمد لهذا الموضوع بعد.</div>`}</div>`).join('');
+    const ts = p.topics || [];
+    if (!ts.length) return `<div class="h1">دليل الحقوق</div><div class="rnote gray">لا توجد نتيجة مطابقة لـ «${esc(p.query)}».</div>`;
+    return `<div class="h1">دليل الحقوق</div><div class="sub">البحث: ${esc(p.query)}</div>` + ts.map(t => `<div class="art"><div class="at">${esc(t.title)}</div>
+      ${t.article ? `<p>${esc(t.article.lead)}</p><ul>${(t.article.bullets || []).map(b => `<li>${esc(b)}</li>`).join('')}</ul><div class="as">المصدر: ${esc(t.source)}</div>`
+                  : `<p>${esc(t.summary)}</p><div class="as">لا يوجد نص تفصيلي معتمد لهذا الموضوع بعد.</div>`}</div>`).join('');
   },
   case_status(p) {
-    return `<div class="h1">حالة القضية</div>` + p.cases.map(c => `<div class="scard">
+    const cs = p.cases || [];
+    if (!cs.length) return `<div class="h1">حالة القضية</div><div class="rnote gray">لا توجد قضايا مسجّلة.</div>`;
+    return `<div class="h1">حالة القضية</div>` + cs.map(c => `<div class="kv">
       ${row('رقم القضية', c.case_number)}${row('الحالة', c.case_status)}${row('المرحلة', c.current_stage)}${row('الجهة الحالية', c.current_authority)}
       ${row('آخر إجراء', c.current_procedure && c.current_procedure.last_registered_action)}${row('الخطوة القادمة', c.current_procedure && c.current_procedure.prisoner_facing_next_step)}
       ${row('الجلسة القادمة', c.next_session_date)}${row('آخر تحديث', c.last_update_date)}</div>`).join('');
@@ -264,121 +730,327 @@ const RENDER = {
   staff_requested(p) {
     return `<div class="h1">تم طلب موظف</div>
       ${p.urgent ? '<div class="rnote red"><b>حالة عاجلة</b> — أُبلغ الموظف المناوب فورًا.</div>' : ''}
-      <div class="scard">${row('رقم الطلب', p.assistance_id)}${row('الحالة', p.status)}${row('السبب', p.reason)}${row('الانتظار المتوقع', p.estimated_wait_minutes + ' دقيقة')}</div>`;
+      <div class="kv">${row('رقم الطلب', p.assistance_id)}${row('الحالة', p.status)}${row('السبب', p.reason)}${row('الانتظار المتوقع', p.estimated_wait_minutes != null ? p.estimated_wait_minutes + ' دقيقة' : '')}</div>`;
   },
   error(p) {
-    return `<div class="rnote red">تعذّر بدء المساعد: الخادم الخلفي غير متاح (${esc(p.message)}).</div>`;
+    return `<div class="h1">تعذّر بدء المساعد</div><div class="rnote red">الخادم الخلفي غير متاح (${esc(p.message)}).</div>`;
   },
 };
+const INFO_TITLE = {
+  tracking_list: () => 'الشكاوى والطلبات',
+  tracking_detail: p => p.kind === 'request' ? 'طلب ' + ((p.item || {}).request_id || '') : 'شكوى ' + ((p.item || {}).complaint_id || ''),
+  rights_results: () => 'دليل الحقوق', case_status: () => 'حالة القضية',
+  staff_requested: p => p.urgent ? 'طلب موظف (عاجل)' : 'طلب موظف', error: () => 'خطأ',
+};
+function showInfo(type, p) {
+  $('paneInfo').innerHTML = `<div class="fresh">${INFO[type](p)}</div>`;
+  $('paneInfo').scrollTop = 0;
+  setTab('info');
+}
+function resetInfo() {
+  $('paneInfo').innerHTML = paneEmpty('i-info', 'لا شيء معروض بعد', 'تظهر هنا حالة الشكاوى والطلبات، دليل الحقوق،<br>وحالة القضية عندما يطلبها النزيل.');
+}
 
+/* screen history (developer drawer) */
+function addHistory(kind, title, type, payload) {
+  const last = screenHistory[screenHistory.length - 1];
+  const entry = {kind, title, type, payload, at: new Date()};
+  if (last && kind === 'complaint' && last.kind === 'complaint' && last.title === title) screenHistory[screenHistory.length - 1] = entry;
+  else screenHistory.push(entry);
+  $('histCount').textContent = screenHistory.length;
+  $('hist').innerHTML = screenHistory.map((h, i) => `<button data-i="${i}"><span>${esc(h.title)}</span><time>${hms(h.at)}</time></button>`).reverse().join('');
+}
+
+/* ================= agent events ================= */
 function onUiEvent(ev) {
   const p = ev.payload || {};
-  if (ev.type === 'backend_call') { log('backend', `${p.method} ${p.path} -> ${p.status} (${p.ms} ms)`, !(p.status >= 200 && p.status < 300)); return; }
-  if (ev.type === 'agent_changed') { $('stageTx').textContent = STAGES[p.agent] || p.agent; log('handoff', p.agent); addMsg('sys', '← ' + (STAGES[p.agent] || p.agent)); return; }
-  if (ev.type === 'session_started') { log('session', `${p.inmate.prisoner_id} mode=${p.input_mode}`); return; }
-  if (ev.type === 'session_ended') { log('session', 'agent asked to end the session'); addMsg('sys', 'أنهى المساعد الجلسة'); setTimeout(endSession, 6000); return; }
-  log('ui', ev.type);
-  if (RENDER[ev.type]) { $('device').innerHTML = RENDER[ev.type](p); $('device').scrollTop = 0; }
+  events.push({at: new Date().toISOString(), ...ev});
+  switch (ev.type) {
+    case 'backend_call':
+      log('backend', `${p.method} ${p.path} -> ${p.status} (${p.ms} ms)`, !(p.status >= 200 && p.status < 300)); return;
+    case 'agent_changed':
+      currentStage = p.agent; log('handoff', p.agent); addLine('sys', STAGES[p.agent] || p.agent); updateOrb(); return;
+    case 'session_started':
+      log('session', `${(p.inmate || {}).prisoner_id} mode=${p.input_mode}`); return;
+    case 'session_ended':
+      log('session', 'agent asked to end the session');
+      addLine('sys', 'أنهى المساعد الجلسة'); setTimeout(endSession, 6000); return;
+    case 'draft_updated':
+      log('ui', `draft_updated (${p.stage})`); onDraft(p); return;
+    case 'complaint_submitted':
+      log('ui', 'complaint_submitted ' + (p.complaint_id || '')); onSubmitted(p); return;
+    default:
+      log('ui', ev.type, ev.type === 'error');
+      if (ev.type === 'error') toast('تعذّر بدء المساعد: الخادم الخلفي غير متاح', 'error');
+      if (INFO[ev.type]) { addHistory('info', INFO_TITLE[ev.type](p), ev.type, p); showInfo(ev.type, p); }
+  }
 }
 
-/* ---------------- session ---------------- */
-function setConn(text, color) { $('conn').className = 'badge ' + color; $('connTx').textContent = text; }
+/* ================= session ================= */
+function setConn(text, color) { $('conn').className = 'status ' + color; $('connTx').textContent = text; }
 function setControls(on) {
-  $('start').disabled = on; $('end').disabled = !on; $('inmate').disabled = on;
+  $('start').hidden = on; $('end').hidden = !on;
+  $('inmateBox').hidden = on; $('whoChip').hidden = !on;
   $('text').disabled = !on; $('send').disabled = !on;
+  updateMicBtn(); renderMeta();
+}
+function updateMicBtn() {
+  const btn = $('mic'), live = !!room && mode === 'voice';
+  btn.disabled = !live;
+  btn.classList.toggle('off', mode === 'text' || (live && !micOn));
+  const label = mode === 'text' ? 'الميكروفون مغلق في وضع الكتابة فقط' : micOn ? 'كتم الميكروفون (Ctrl+M)' : 'تشغيل الميكروفون (Ctrl+M)';
+  btn.title = label; btn.setAttribute('aria-label', label); btn.setAttribute('aria-pressed', String(live && !micOn));
+  updateOrb();
+}
+function renderMeta() {
+  const rows = session ? [
+    ['الحالة', room ? 'متصلة' : 'منتهية'], ['النزيل', session.inmateLabel], ['الغرفة', roomName || '—'],
+    ['طريقة التواصل', mode === 'text' ? 'كتابة فقط' : 'صوت'], ['البداية', session.startedAt.toLocaleString('en-GB')],
+  ] : [['الحالة', 'لا توجد جلسة']];
+  $('sessMeta').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 }
 function agentParticipant() {
-  return [...room.remoteParticipants.values()].find(p => p.kind === ParticipantKind.AGENT || p.identity.startsWith('agent'));
+  return room && [...room.remoteParticipants.values()].find(p => p.kind === ParticipantKind.AGENT || p.identity.startsWith('agent'));
+}
+let timerId = null;
+function startTimer() {
+  const t0 = Date.now(), el = $('timer');
+  const tick = () => { const s = Math.floor((Date.now() - t0) / 1000); el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  el.hidden = false; tick(); timerId = setInterval(tick, 1000);
+}
+function stopTimer() { clearInterval(timerId); timerId = null; }
+
+function resetSessionView() {
+  segments.clear(); transcript = []; events = []; screenHistory = []; complaint = null; prevValues = {}; currentStage = null; roomName = '';
+  $('chat').innerHTML = ''; $('newMsg').hidden = true;
+  $('hist').innerHTML = '<span class="muted">لا شيء بعد.</span>'; $('histCount').textContent = 0;
+  renderComplaint(); resetInfo(); setTab('complaint');
 }
 
 async function startSession() {
-  setConn('جارٍ الاتصال…', 'amber'); $('start').disabled = true;
+  if (room) return;
+  try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
+  const opt = $('inmate').selectedOptions[0];
+  session = {inmateId: $('inmate').value, inmateLabel: opt ? opt.textContent : '', inmateName: opt?.dataset.name || '', startedAt: new Date(), mode};
+  setConn('جارٍ الاتصال…', 'amber'); $('start').disabled = true; $('timer').hidden = true;
+  resetSessionView(); setAgentState('connecting');
+  log('session', `--- new session: ${session.inmateId} (${mode}) ---`);
   try {
     const resp = await fetch('/api/voice/session', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({prisoner_id: $('inmate').value, input_mode: mode})});
-    if (!resp.ok) throw new Error((await resp.json()).detail || resp.statusText);
+      body: JSON.stringify({prisoner_id: session.inmateId, input_mode: mode})});
+    if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).detail || resp.statusText);
     const s = await resp.json();
-    log('session', 'room ' + s.room_name);
+    roomName = s.room_name; log('session', 'room ' + s.room_name);
 
     room = new Room();
-    segments.clear(); $('chat').innerHTML = ''; $('device').innerHTML = '<div class="empty">بانتظار المساعد…</div>';
-
     room.on(RoomEvent.TrackSubscribed, track => {
-      if (track.kind === Track.Kind.Audio) { const el = track.attach(); el.dataset.agentAudio = '1'; document.body.appendChild(el); }
+      if (track.kind !== Track.Kind.Audio) return;
+      const el = track.attach(); el.dataset.agentAudio = '1'; document.body.appendChild(el);
+      meters.agent?.stop(); meters.agent = makeMeter(track.mediaStreamTrack);
     });
-    room.on(RoomEvent.TrackUnsubscribed, track => track.detach().forEach(el => el.remove()));
+    room.on(RoomEvent.TrackUnsubscribed, track => {
+      track.detach().forEach(el => el.remove());
+      if (track.kind === Track.Kind.Audio) { meters.agent?.stop(); meters.agent = null; }
+    });
     room.on(RoomEvent.DataReceived, (payload, participant, kind, topic) => {
       if (topic !== UI_TOPIC) return;
       try { onUiEvent(JSON.parse(new TextDecoder().decode(payload))); } catch (e) { log('ui', 'bad event: ' + e, true); }
     });
-    room.on(RoomEvent.ParticipantAttributesChanged, (changed, participant) => {
-      if (changed['lk.agent.state']) $('agentStateTx').textContent = AGENT_STATES[changed['lk.agent.state']] || changed['lk.agent.state'];
+    room.on(RoomEvent.ParticipantAttributesChanged, changed => { if (changed['lk.agent.state']) setAgentState(changed['lk.agent.state']); });
+    room.on(RoomEvent.ParticipantConnected, p => {
+      log('room', 'joined: ' + p.identity);
+      const st = p.attributes && p.attributes['lk.agent.state']; if (st) setAgentState(st);
     });
-    room.on(RoomEvent.ParticipantConnected, p => log('room', 'joined: ' + p.identity));
-    room.on(RoomEvent.Disconnected, () => { log('room', 'disconnected'); cleanup(); });
+    room.on(RoomEvent.ParticipantDisconnected, p => log('room', 'left: ' + p.identity));
+    room.on(RoomEvent.Reconnecting, () => { log('room', 'reconnecting…'); setConn('يعيد الاتصال…', 'amber'); });
+    room.on(RoomEvent.Reconnected, () => { log('room', 'reconnected'); setConn('متصل', 'green'); });
+    room.on(RoomEvent.AudioPlaybackStatusChanged, () => { if (room) $('audioBanner').hidden = room.canPlaybackAudio; });
+    room.on(RoomEvent.Disconnected, reason => { log('room', 'disconnected' + (reason != null ? ' (reason ' + reason + ')' : '')); cleanup(); });
 
     // Agent speech and the inmate's recognised speech both arrive as text streams
     room.registerTextStreamHandler(TRANSCRIPTION_TOPIC, async (reader, participantInfo) => {
       const attrs = reader.info.attributes || {};
       const id = attrs['lk.segment_id'] || reader.info.id;
-      const mine = participantInfo.identity === room.localParticipant.identity;
+      const mine = participantInfo.identity === room?.localParticipant.identity;
       let text = '';
       for await (const chunk of reader) {
         text += chunk;
-        const el = addMsg(mine ? 'user' : 'agent', text, id);
-        el.classList.toggle('interim', mine && attrs['lk.transcription_final'] !== 'true');
+        addLine(mine ? 'user' : 'agent', text, id).classList.toggle('interim', mine && attrs['lk.transcription_final'] !== 'true');
       }
     });
 
     await room.connect(s.server_url, s.participant_token);
-    if (mode === 'voice') await room.localParticipant.setMicrophoneEnabled(true);
-    setConn('متصل', 'green'); setControls(true); $('text').focus();
+    micOn = true;
+    if (mode === 'voice') {
+      try { await room.localParticipant.setMicrophoneEnabled(true); }
+      catch (e) { micOn = false; log('mic', 'microphone unavailable: ' + (e.message || e), true); toast('تعذّر تشغيل الميكروفون — يمكنك الكتابة بدلًا من ذلك', 'error'); }
+    }
+    $('whoAv').textContent = (session.inmateName || '؟').trim().charAt(0);
+    $('whoName').textContent = session.inmateName ? `${session.inmateName} · ${session.inmateId}` : session.inmateId;
+    setConn('متصل', 'green'); setControls(true); startTimer(); startLevels();
+    $('audioBanner').hidden = room.canPlaybackAudio;
+    $('suggest').hidden = false;
+    addLine('sys', 'بدأت الجلسة', null, true);
+    const agent = agentParticipant();
+    setAgentState((agent && agent.attributes['lk.agent.state']) || 'initializing');
+    $('text').focus();
   } catch (e) {
     log('error', String(e.message || e), true);
-    setConn('فشل الاتصال', 'red'); cleanup();
+    toast('فشل الاتصال: ' + (e.message || e), 'error');
+    setConn('فشل الاتصال', 'red');
+    const r = room; cleanup(true); r?.disconnect().catch(() => {});
   }
+  $('start').disabled = false;
 }
 
-function cleanup() {
+function cleanup(silent) {
   document.querySelectorAll('[data-agent-audio]').forEach(el => el.remove());
-  room = null; setControls(false);
-  if ($('connTx').textContent === 'متصل') setConn('غير متصل', 'gray');
-  $('agentStateTx').textContent = '—'; $('stageTx').textContent = '—';
+  meters.mic?.stop(); meters.agent?.stop(); meters.mic = meters.agent = null;
+  const wasLive = !!room;
+  room = null; stopTimer(); setControls(false);
+  if (['متصل', 'يعيد الاتصال…'].includes($('connTx').textContent)) setConn('غير متصل', '');
+  currentStage = null; setAgentState('off');
+  $('audioBanner').hidden = true; $('suggest').hidden = true;
+  if (wasLive && !silent) addLine('sys', 'انتهت الجلسة' + ($('timer').hidden ? '' : ' · ' + $('timer').textContent));
 }
 async function endSession() { if (room) await room.disconnect(); }
 
-async function sendText() {
-  const text = $('text').value.trim();
+async function sendText(override) {
+  const input = $('text');
+  const text = (override ?? input.value).trim();
   if (!text || !room) return;
-  $('text').value = '';
-  addMsg('user', text);
+  if (override == null) input.value = '';
+  addLine('user', text, null, true);
   try { await room.localParticipant.sendText(text, {topic: CHAT_TOPIC}); }
-  catch (e) { log('error', 'send failed: ' + e, true); }
+  catch (e) { log('error', 'send failed: ' + e, true); toast('لم تُرسل الرسالة', 'error'); }
 }
 
 async function setMode(next) {
-  mode = next;
-  $('modeVoice').classList.toggle('on', mode === 'voice'); $('modeText').classList.toggle('on', mode === 'text');
-  if (!room) return;
-  try {
-    await room.localParticipant.setMicrophoneEnabled(mode === 'voice');
-    const agent = agentParticipant();
-    if (agent) await room.localParticipant.performRpc({destinationIdentity: agent.identity, method: 'hala.set_mode', payload: JSON.stringify({input_mode: mode})});
-    log('mode', mode); addMsg('sys', mode === 'text' ? 'كتابة فقط — بدون صوت' : 'صوت وكتابة');
-  } catch (e) { log('error', 'mode switch failed: ' + e, true); }
+  if (next === mode) return;
+  mode = next; store.set('mode', mode);
+  $('modeVoice').setAttribute('aria-pressed', String(mode === 'voice'));
+  $('modeText').setAttribute('aria-pressed', String(mode === 'text'));
+  if (room) {
+    try {
+      micOn = mode === 'voice';
+      await room.localParticipant.setMicrophoneEnabled(micOn);
+      const agent = agentParticipant();
+      if (agent) await room.localParticipant.performRpc({destinationIdentity: agent.identity, method: 'hala.set_mode', payload: JSON.stringify({input_mode: mode})});
+      log('mode', mode); addLine('sys', mode === 'text' ? 'كتابة فقط' : 'صوت وكتابة');
+    } catch (e) { log('error', 'mode switch failed: ' + e, true); toast('تعذّر تغيير طريقة التواصل', 'error'); }
+  }
+  updateMicBtn(); renderMeta();
 }
 
-/* ---------------- wiring ---------------- */
+async function toggleMic() {
+  if (!room || mode !== 'voice') return;
+  try {
+    await room.localParticipant.setMicrophoneEnabled(!micOn);
+    micOn = !micOn; log('mic', micOn ? 'unmuted' : 'muted');
+  } catch (e) { log('mic', 'toggle failed: ' + e, true); toast('تعذّر تغيير حالة الميكروفون', 'error'); }
+  updateMicBtn();
+}
+
+/* ================= export ================= */
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function fileBase() {
+  const d = session?.startedAt || new Date(), p = n => String(n).padStart(2, '0');
+  return `hala-${session?.inmateId || 'session'}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function exportSession(kind) {
+  if (!transcript.length) { toast('لا توجد محادثة لتصديرها بعد'); return; }
+  if (kind === 'txt') {
+    const lines = ['هلا — نص المحادثة', 'النزيل: ' + (session?.inmateLabel || ''), 'بدأت: ' + (session?.startedAt || new Date()).toLocaleString('en-GB'), ''];
+    transcript.forEach(e => lines.push(e.who === 'sys' ? `          — ${e.text} —` : `[${hms(e.at)}] ${e.who === 'agent' ? 'هلا' : 'النزيل'}: ${e.text}`));
+    download(fileBase() + '.txt', '﻿' + lines.join('\r\n'), 'text/plain;charset=utf-8');
+  } else {
+    download(fileBase() + '.json', JSON.stringify({
+      inmate: session?.inmateId, inmate_label: session?.inmateLabel, room: roomName, started_at: session?.startedAt?.toISOString(), initial_mode: session?.mode,
+      transcript: transcript.map(e => ({at: e.at.toISOString(), who: e.who, text: e.text})),
+      complaint: complaint && {stage: complaint.stage, fields: complaint.fields, result: complaint.result},
+      ui_events: events,
+      log: logEntries.filter(e => !session || e.at >= session.startedAt).map(e => ({at: e.at.toISOString(), kind: e.kind, text: e.text, error: e.err})),
+    }, null, 2), 'application/json');
+  }
+  toast('تم تنزيل الملف');
+}
+
+/* ================= drawer ================= */
+function openDrawer(open) {
+  $('drawer').hidden = !open; $('scrim').hidden = !open;
+  if (open) { renderMeta(); $('log').scrollTop = $('log').scrollHeight; }
+}
+
+/* ================= wiring ================= */
 $('start').onclick = startSession;
 $('end').onclick = endSession;
-$('send').onclick = sendText;
-$('text').addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+$('send').onclick = () => sendText();
+$('mic').onclick = toggleMic;
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendText(); } });
 $('modeVoice').onclick = () => setMode('voice');
 $('modeText').onclick = () => setMode('text');
+$('tabComplaint').onclick = () => setTab('complaint');
+$('tabInfo').onclick = () => setTab('info');
+$('audioUnlock').onclick = async () => { try { await room?.startAudio(); $('audioBanner').hidden = true; } catch (e) { log('room', 'startAudio failed: ' + e, true); } };
+$('newMsg').onclick = () => { $('chat').scrollTop = $('chat').scrollHeight; $('newMsg').hidden = true; };
+$('chat').addEventListener('scroll', () => { if (nearBottom($('chat'))) $('newMsg').hidden = true; });
+$('inmate').addEventListener('change', () => store.set('inmate', $('inmate').value));
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); };
+$('devBtn').onclick = () => openDrawer($('drawer').hidden);
+$('devClose').onclick = () => openDrawer(false);
+$('scrim').onclick = () => openDrawer(false);
+$('drawer').addEventListener('click', e => { const b = e.target.closest('[data-export]'); if (b) exportSession(b.dataset.export); });
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const h = screenHistory[+b.dataset.i];
+  if (h.kind === 'info') showInfo(h.type, h.payload); else setTab('complaint');
+  openDrawer(false);
+});
+$('logFilters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  logFilter = b.dataset.f;
+  $('logFilters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderLog();
+});
+$('logClear').onclick = () => { logEntries = []; renderLog(); updateLogCounts(); };
+const chipsHtml = PROMPTS.map((p, i) => `<button class="chip${p.urgent ? ' urgent' : ''}" data-i="${i}">${esc(p.text)}</button>`).join('');
+$('suggestChips').innerHTML = chipsHtml; $('devChips').innerHTML = chipsHtml;
+for (const id of ['suggestChips', 'devChips']) $(id).addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (!room) { toast('ابدأ الجلسة أولًا'); return; }
+  sendText(PROMPTS[+b.dataset.i].text);
+});
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) navigator.clipboard?.writeText(c.dataset.copy).then(() => toast('نُسخ الرقم ' + c.dataset.copy), () => toast('تعذّر النسخ', 'error'));
+});
+document.addEventListener('keydown', e => {
+  const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyM') { e.preventDefault(); toggleMic(); }
+  else if ((e.ctrlKey || e.metaKey) && e.code === 'Period') { e.preventDefault(); openDrawer($('drawer').hidden); }
+  else if (e.key === 'Escape' && !$('drawer').hidden) openDrawer(false);
+  else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '/' || e.code === 'Slash') && !$('text').disabled) { e.preventDefault(); $('text').focus(); }
+});
 
-fetch('/api/mock/prisoners').then(r => r.json()).then(d => {
-  $('inmate').innerHTML = d.items.map(p => `<option value="${esc(p.prisoner_id)}">${esc(p.prisoner_id)} — ${esc(p.full_name_ar)} (${esc(p.preferred_language)})</option>`).join('');
-}).catch(e => log('error', 'could not load inmates: ' + e, true));
+// initial state
+$('modeVoice').setAttribute('aria-pressed', String(mode === 'voice'));
+$('modeText').setAttribute('aria-pressed', String(mode === 'text'));
+renderComplaint(); resetInfo(); renderLog(); updateMicBtn(); renderMeta();
+
+fetch('/api/mock/prisoners').then(r => { if (!r.ok) throw new Error(r.statusText); return r.json(); }).then(d => {
+  const saved = store.get('inmate');
+  $('inmate').innerHTML = d.items.map(p => `<option value="${esc(p.prisoner_id)}" data-name="${esc(p.full_name_ar)}">${esc(p.prisoner_id)} — ${esc(p.full_name_ar)}</option>`).join('');
+  if (saved && d.items.some(p => p.prisoner_id === saved)) $('inmate').value = saved;
+}).catch(e => {
+  $('inmate').innerHTML = '<option>تعذّر تحميل النزلاء</option>';
+  log('error', 'could not load inmates: ' + e, true);
+  toast('تعذّر تحميل قائمة النزلاء — هل الخادم الخلفي يعمل؟', 'error');
+});
 </script>
 </body>
 </html>
