@@ -140,6 +140,10 @@ class ComplaintDraft:
     classification_source: str = "المساعد الذكي"
     # fields the classifier disagreed on / needs the inmate to confirm
     needs_confirmation: set[str] = field(default_factory=set)
+    # missing-field labels (FIELD_QUESTIONS_AR keys) the agent has been told to
+    # ask about. A detail may only be saved as UNKNOWN_AR once it was asked, so
+    # the model cannot skip a question by pre-filling "unknown".
+    asked: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -268,8 +272,12 @@ class SessionData:
         d = self.draft
         topic = d.title or self.subcategory_name(d.subcategory) or "موضوع لم يُحدَّد"
         parts = [f"شكواك عن {_shorten(topic, 80)}"]
-        if d.related_name:
+        if d.related_name and d.related_name != UNKNOWN_AR:
             parts.append(f"بحق {_shorten(d.related_name, 60)}")
+        elif d.related_name == UNKNOWN_AR and d.related_type:
+            # "بحق غير معروفة" reads as nonsense; say who it was without a name instead
+            unnamed = "لم يُعرف اسمها" if d.related_type == "جهة" else "لم يُعرف اسمه"
+            parts.append(f"بحق {d.related_type} {unnamed}")
         if d.incident_date and d.incident_date != UNKNOWN_AR:
             # spoken as "24 سبتمبر 2026"; written exactly as stored
             shown = d.incident_date if self.input_mode == "text" else date_ar(d.incident_date)

@@ -102,7 +102,13 @@ async def test_complaint_about_a_person_needs_who_where_and_witnesses(data, ctx,
     ]
 
     agent = ComplaintAgent(data=data)
+    # "unknown" before the agent asked who it was is ignored, not saved
+    out = await agent.record_complaint_details(ctx, related_name=UNKNOWN_AR)
+    assert data.draft.related_name is None
+    assert "person or entity complained about" in out
+    # once asked, the inmate's "I don't know" is saved
     await agent.record_complaint_details(ctx, related_name=UNKNOWN_AR)
+    assert data.draft.related_name == UNKNOWN_AR
     # the pre-filled cell does not count until the inmate says where it was
     out = await agent.record_complaint_details(ctx, incident_location="الزنزانة")
     assert data.draft.incident_location == data.inmate.default_location
@@ -110,6 +116,23 @@ async def test_complaint_about_a_person_needs_who_where_and_witnesses(data, ctx,
 
     out = await agent.record_complaint_details(ctx, has_witnesses=False)
     assert "Nothing required is missing" in out
+
+
+async def test_unknown_is_not_accepted_for_details_never_asked(data, ctx):
+    """The model must not skip questions by pre-filling "unknown" on its first
+    save, e.g. when the inmate only said who the complaint is against."""
+    data.start_new_draft()
+    agent = ComplaintAgent(data=data)
+    out = await agent.record_complaint_details(
+        ctx, title="شكوى ضد مدير السجن", summary="يفيد النزيل أن مدير السجن قام بضربه.",
+        subcategory_code="ABU-01", related_type="مسؤول حكومي", related_name="مدير السجن",
+        incident_date=UNKNOWN_AR, incident_date_text=UNKNOWN_AR,
+        incident_location=UNKNOWN_AR, expected_action=UNKNOWN_AR,
+    )
+    d = data.draft
+    assert d.incident_date is None and d.incident_date_text is None
+    assert d.expected_action is None and not d.location_confirmed
+    assert "incident time" in out and "Nothing required is missing" not in out
 
 
 async def test_ordinary_complaint_does_not_ask_who_or_witnesses(data):

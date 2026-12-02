@@ -86,6 +86,10 @@ class ComplaintAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
                 Put the concrete facts into the summary: what, how often,
                 which items, who. Do not write a summary that only repeats
                 the complaint type.
+                If the inmate has only said who or what the complaint is
+                against (for example "شكوى في مدير السجن") and not what
+                actually happened, you do not have a description yet: do not
+                save a summary; ask what happened first.
 
                 # Complaint types (pick exactly one code yourself)
                 {taxonomy}
@@ -111,6 +115,9 @@ class ComplaintAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
                 - If the inmate says they do not know or do not remember a
                   detail, save that detail as "{unknown}" and never ask about
                   it again.
+                - Never fill a detail the inmate has not talked about yet,
+                  and never save "{unknown}" for something you have not asked
+                  about: leave it empty and ask about it when its turn comes.
                 - If they give several details in one sentence, save all of
                   them and do not ask about them again.
                 - If it happened in the inmate's own cell, save the place as
@@ -172,6 +179,7 @@ class ComplaintAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
                 )
             )
             return
+        data.draft.asked.add("complaint description")
         await self.session.say(FIELD_QUESTIONS_AR["complaint description"])
 
     @function_tool()
@@ -197,21 +205,44 @@ class ComplaintAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
 
         Args:
             title: A short Arabic noun phrase of three to six words naming the complaint, e.g. "نقص الملابس".
-            summary: The complaint in one to three formal Arabic sentences, third person, with the concrete facts.
+            summary: The complaint in one to three formal Arabic sentences, third person, with the concrete facts. Leave empty until the inmate has said what actually happened.
             subcategory_code: The complaint type code you chose from the list, e.g. "LIV-06".
-            incident_date: The date it happened or started, as YYYY-MM-DD worked out from today's date (e.g. "2026-09-24"), or "غير معروفة" if the inmate does not know.
-            incident_date_text: How the inmate said the time, in their own words (e.g. "قبل أسبوعين").
-            incident_location: Where it happened. If it was in the inmate's own cell, pass "الزنزانة".
+            incident_date: The date it happened or started, as YYYY-MM-DD worked out from today's date (e.g. "2026-09-24"). "غير معروفة" only if the inmate said they do not know. Leave empty if not mentioned yet.
+            incident_date_text: How the inmate said the time, in their own words (e.g. "قبل أسبوعين"). Leave empty if not mentioned yet.
+            incident_location: Where it happened, only if the inmate said it. If it was in the inmate's own cell, pass "الزنزانة".
             related_type: The kind of person or entity complained about, if any.
-            related_name: The name or description of that person or entity, or "غير معروفة".
+            related_name: The name or description of that person or entity. "غير معروفة" only if the inmate said they do not know. Leave empty if not mentioned yet.
             has_witnesses: Whether anyone saw it. False if the inmate says nobody did.
             witnesses_info: Who the witnesses are, if mentioned.
             has_documents: Whether the inmate has supporting papers, if mentioned.
-            expected_action: What the inmate wants done about it, or "غير معروفة".
+            expected_action: What the inmate wants done about it. "غير معروفة" only if the inmate said they do not know. Leave empty if not mentioned yet.
             is_urgent: True if the matter threatens the inmate's safety or health.
         """
         data = context.userdata
         draft = data.draft
+
+        # "Unknown" is only accepted for a detail the agent has already asked
+        # about; otherwise the model could skip a question by pre-filling it.
+        def _unasked_unknown(value: str | None, label: str) -> bool:
+            return (value or "").strip() == UNKNOWN_AR and label not in draft.asked
+
+        dropped: list[str] = []
+        if _unasked_unknown(incident_date, "incident time"):
+            incident_date = None
+            dropped.append("incident_date")
+        if _unasked_unknown(incident_date_text, "incident time"):
+            incident_date_text = None
+        if _unasked_unknown(incident_location, "incident place"):
+            incident_location = None
+            dropped.append("incident_location")
+        if _unasked_unknown(related_name, "person or entity complained about"):
+            related_name = None
+            dropped.append("related_name")
+        if _unasked_unknown(expected_action, "what the inmate wants done"):
+            expected_action = None
+            dropped.append("expected_action")
+        if dropped:
+            logger.info("[COMPLAINT] ignored unknown for details not asked yet: %s", dropped)
 
         if incident_date is not None:
             try:
@@ -254,6 +285,7 @@ class ComplaintAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
         missing = data.missing_fields()
         if missing:
             logger.info("[FLOW] complaint details saved, still missing: %s", missing)
+            draft.asked.add(missing[0])
             return (
                 f"Saved. Still missing, in this order: {', '.join(missing)}. "
                 f"Ask about the first one only.{case_note}"
@@ -285,6 +317,7 @@ class ComplaintAgent(StaffHandoffMixin, MainMenuMixin, HalaAgent):
         await data.ui.draft_updated(data.review_fields(), stage="collecting")
         missing = data.missing_fields()
         if missing:
+            data.draft.asked.add(missing[0])
             return f"Linked. Still missing: {', '.join(missing)}. Ask about the first one only."
         return "Linked. Nothing required is missing. Call the move-to-review tool now."
 
